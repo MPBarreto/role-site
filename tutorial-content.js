@@ -130,7 +130,7 @@ export const tutorialUserSections = [
     nav: 'Deslizar',
     number: '05',
     eyebrow: 'Conhecer pessoas',
-    title: 'Descubra quem vai aos mesmos rolês.',
+    title: 'Conecte-se com quem vai aos mesmos rolês.',
     intro: 'Com o modo social disponível no evento, a área Deslizar apresenta perfis de participantes elegíveis para que você escolha se quer demonstrar interesse.',
     screens: [
       {

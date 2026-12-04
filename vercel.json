@@ -51,6 +51,11 @@
       "permanent": true
     },
     {
+      "source": "/pitch/host/",
+      "destination": "/pitch/host",
+      "permanent": true
+    },
+    {
       "source": "/eventos",
       "destination": "/events",
       "permanent": true
@@ -100,11 +105,21 @@
     {
       "source": "/pitch/investment",
       "destination": "/pitch/investment/index.html"
+    },
+    {
+      "source": "/pitch/host",
+      "destination": "/pitch/host/index.html"
     }
   ],
   "headers": [
     {
       "source": "/pitch/investment",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
+      ]
+    },
+    {
+      "source": "/pitch/host",
       "headers": [
         { "key": "X-Robots-Tag", "value": "noindex, nofollow, noarchive" }
       ]

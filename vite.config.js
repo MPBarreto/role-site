@@ -16,7 +16,8 @@ export default defineConfig({
         refunds: resolve(projectRoot, 'reembolsos.html'),
         producers: resolve(projectRoot, 'produtores.html'),
         tutorial: resolve(projectRoot, 'tutorial.html'),
-        investmentPitch: resolve(projectRoot, 'pitch/investment/index.html')
+        investmentPitch: resolve(projectRoot, 'pitch/investment/index.html'),
+        hostPitch: resolve(projectRoot, 'pitch/host/index.html')
       }
     }
   }
