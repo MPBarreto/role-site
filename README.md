@@ -48,11 +48,12 @@ VITE_META_PIXEL_ID=123456789012345
 
 - Use `VITE_GA4_MEASUREMENT_ID` para instalar o Google Analytics 4 diretamente **ou** `VITE_GTM_ID` para um container do Google Tag Manager. Não preencha os dois; o GTM tem precedência no código.
 - O Meta Pixel é carregado diretamente com `VITE_META_PIXEL_ID`. Se o pixel estiver dentro do GTM, deixe essa variável vazia para evitar eventos duplicados.
-- O GA4 aguarda consentimento para analytics; o Meta Pixel aguarda consentimento de marketing. O GTM só carrega quando ambos são permitidos, pois o conteúdo do container pode incluir tags das duas categorias.
+- O GA4 ou o GTM carrega para medição de audiência sem aguardar uma escolha do visitante. No GTM, mantenha `analytics_storage` como concedido e os consentimentos de publicidade (`ad_storage`, `ad_user_data`, `ad_personalization`) negados até a autorização de marketing.
+- Tags não Google, como o Meta Pixel instalado pelo GTM, não respeitam automaticamente os estados do Google Consent Mode. Configure essas tags no GTM para exigir consentimento adicional `ad_storage`; sem essa regra, a escolha de marketing do site não as bloqueia.
 - Sem IDs configurados, nenhuma tag ou aviso de cookies opcionais é carregado.
-- Os IDs `VITE_*` são incorporados ao JavaScript público e não são segredos. Atualize a Política de Privacidade aprovada antes de ativar esses IDs em produção.
+- Os IDs `VITE_*` são incorporados ao JavaScript público e não são segredos. A Política de Privacidade descreve medição de audiência sempre ativa e marketing opcional.
 
-O visitante pode aceitar, recusar ou salvar separadamente as preferências de audiência e marketing. A escolha fica no navegador e pode ser reaberta pelo rodapé.
+O visitante pode aceitar, recusar ou alterar a preferência de marketing no rodapé. A escolha fica no navegador; analytics permanece ativo quando configurado.
 
 ## Próximos eventos
 

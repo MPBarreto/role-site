@@ -167,16 +167,16 @@
 
         <div class="legal-part" id="cookies">
           <p class="legal-part-label">6 · Cookies e tecnologias semelhantes</p>
-          <h2>Você controla o rastreamento opcional.</h2>
+          <h2>Medição de audiência e marketing</h2>
           <section>
             <p>O site e o aplicativo podem utilizar armazenamento local, cookies, SDKs ou tecnologias equivalentes. Tecnologias estritamente necessárias podem ser usadas para segurança, autenticação, manutenção de preferências e funcionamento do serviço sem consentimento quando a legislação permitir.</p>
-            <p>Ferramentas de <strong>medição de audiência</strong> e <strong>marketing/publicidade</strong> que não sejam estritamente necessárias só serão ativadas após consentimento quando essa for a exigência legal. No site, as categorias opcionais são apresentadas de forma separada e podem ser aceitas ou recusadas no mesmo nível.</p>
-            <p>Atualmente, a infraestrutura do site pode habilitar, quando configurada e consentida:</p>
+            <p>No site, a <strong>medição de audiência</strong> é ativada quando configurada. As ferramentas de <strong>marketing/publicidade</strong> ficam desativadas até que essa preferência seja autorizada; a escolha pode ser alterada a qualquer momento.</p>
+            <p>Quando configurada, a infraestrutura do site pode habilitar:</p>
             <ul>
-              <li><strong>Google Analytics 4 / Google Tag Manager:</strong> medição de audiência, eventos de navegação e gestão de tags conforme as escolhas realizadas.</li>
-              <li><strong>Meta Pixel:</strong> medição de campanhas e publicidade, apenas quando a categoria de marketing for autorizada.</li>
+              <li><strong>Google Analytics 4 / Google Tag Manager:</strong> medição de audiência, eventos de navegação e gestão de tags.</li>
+              <li><strong>Meta Pixel:</strong> medição de campanhas e publicidade, apenas quando a preferência de marketing for autorizada.</li>
             </ul>
-            <p>Você pode alterar sua escolha a qualquer momento pelo botão <strong>“Preferências de cookies”</strong> disponível nesta página. Revogar consentimento impede novos carregamentos opcionais; cookies já gravados por terceiros podem também precisar ser apagados pelo navegador, conforme o funcionamento do fornecedor.</p>
+            <p>Você pode alterar sua preferência de marketing a qualquer momento pelo botão <strong>“Preferências de cookies”</strong> disponível nesta página. Ao revogá-la, novas ativações de marketing são bloqueadas; a medição de audiência permanece ativa quando configurada. Cookies já gravados por terceiros podem também precisar ser apagados pelo navegador, conforme o funcionamento do fornecedor.</p>
             <p>A aceitação desta Política não substitui nem agrupa o consentimento para cookies, marketing ou outras finalidades que exijam manifestação específica.</p>
           </section>
         </div>
@@ -317,21 +317,19 @@
   <aside class="consent-panel" data-consent-panel hidden role="region" aria-labelledby="consent-title" aria-live="polite">
     <div class="consent-copy">
       <p class="eyebrow">Privacidade</p>
-      <h2 id="consent-title">Você escolhe como medir sua visita.</h2>
-      <p>Permita cookies opcionais para medição de audiência e campanhas. Sua escolha pode ser alterada a qualquer momento.</p>
-      <p class="consent-note" data-consent-gtm-note hidden>Quando configurado, o Google Tag Manager só carrega se as duas categorias forem permitidas.</p>
+      <h2 id="consent-title">Preferências de medição e marketing</h2>
+      <p><span data-consent-analytics-info hidden>A medição de audiência fica ativa para entendermos o uso do site. </span>Marketing e anúncios são opcionais e só serão ativados se você permitir.</p>
       <a href="/privacy">Leia a Política de Privacidade</a>
     </div>
     <div class="consent-controls">
       <fieldset>
-        <legend>Preferências opcionais</legend>
-        <label data-consent-analytics-option><input type="checkbox" data-consent-analytics /> Medição de audiência (Google Analytics / Tag Manager)</label>
-        <label data-consent-marketing-option><input type="checkbox" data-consent-marketing /> Marketing e anúncios (Meta Ads)</label>
+        <legend>Marketing e anúncios</legend>
+        <label data-consent-marketing-option><input type="checkbox" data-consent-marketing /> Permitir marketing e anúncios (Meta Ads)</label>
       </fieldset>
       <div class="consent-actions">
-        <button class="btn btn-ghost btn-small" type="button" data-consent-reject>Recusar opcionais</button>
-        <button class="btn btn-ghost btn-small" type="button" data-consent-save>Salvar escolhas</button>
-        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar todos</button>
+        <button class="btn btn-ghost btn-small" type="button" data-consent-reject>Recusar marketing</button>
+        <button class="btn btn-ghost btn-small" type="button" data-consent-save>Salvar escolha</button>
+        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar marketing</button>
       </div>
     </div>
   </aside>
