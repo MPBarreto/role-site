@@ -2,7 +2,7 @@ import config from './config.js';
 
 const CONSENT_KEY = 'role-site-tracking-consent-v1';
 const CONSENT_MAX_AGE = 60 * 60 * 24 * 45;
-const CONSENT_VERSION = 3;
+const CONSENT_VERSION = 4;
 const configuredAnalyticsId = config.GA4_MEASUREMENT_ID.trim();
 const configuredTagManagerId = config.GTM_ID.trim();
 const configuredMetaPixelId = config.META_PIXEL_ID.trim();
@@ -12,13 +12,20 @@ const metaPixelId = /^\d{5,20}$/.test(configuredMetaPixelId) ? configuredMetaPix
 const hasTrackingIds = Boolean(analyticsId || tagManagerId || metaPixelId);
 
 const panel = document.querySelector('[data-consent-panel]');
-const settingsButtons = [...document.querySelectorAll('[data-consent-settings]')];
+const backdrop = document.querySelector('[data-consent-backdrop]');
+const modal = backdrop?.querySelector('[role="dialog"]');
+const settingsButtons = [...document.querySelectorAll('[data-consent-settings], [data-consent-modal-open]')];
+const conversionInput = modal?.querySelector('[data-consent-conversions]');
+const fullTrackingInput = modal?.querySelector('[data-consent-full]');
+const conversionStatus = modal?.querySelector('[data-consent-conversion-status]');
+const fullTrackingStatus = modal?.querySelector('[data-consent-full-status]');
+let modalTrigger = null;
 
 function readConsent() {
   const parseConsent = (raw) => {
     try {
       const value = JSON.parse(raw || 'null');
-      if (value?.version !== CONSENT_VERSION || !['all', 'basic'].includes(value.mode)) return null;
+      if (value?.version !== CONSENT_VERSION || !['necessary', 'basic', 'all'].includes(value.mode)) return null;
       return { mode: value.mode };
     } catch {
       return null;
@@ -32,7 +39,7 @@ function readConsent() {
 
   const cookie = document.cookie
     .split('; ')
-    .find((entry) => entry.startsWith(`${CONSENT_KEY}=`))
+    .find((entry) => entry.startsWith(CONSENT_KEY + '='))
     ?.slice(CONSENT_KEY.length + 1);
   if (!cookie) return null;
 
@@ -51,7 +58,7 @@ function saveConsent(mode) {
 
   const secure = window.location.protocol === 'https:' ? '; Secure' : '';
   try {
-    document.cookie = `${CONSENT_KEY}=${encodeURIComponent(value)}; Max-Age=${CONSENT_MAX_AGE}; Path=/; SameSite=Lax${secure}`;
+    document.cookie = CONSENT_KEY + '=' + encodeURIComponent(value) + '; Max-Age=' + CONSENT_MAX_AGE + '; Path=/; SameSite=Lax' + secure;
   } catch {}
 }
 
@@ -71,6 +78,33 @@ function openPanel({ focus = false } = {}) {
 
 function closePanel() {
   if (panel) panel.hidden = true;
+}
+
+function updatePreferenceControls(mode) {
+  if (!conversionInput || !fullTrackingInput) return;
+  const isFull = mode === 'all';
+  conversionInput.checked = mode === 'basic' || isFull;
+  fullTrackingInput.checked = isFull;
+  conversionInput.disabled = isFull;
+  if (conversionStatus) conversionStatus.textContent = isFull ? 'Incluídas' : conversionInput.checked ? 'Ativo' : 'Desativado';
+  if (fullTrackingStatus) fullTrackingStatus.textContent = isFull ? 'Ativo' : 'Desativado';
+}
+
+function openPreferences(trigger = document.activeElement) {
+  if (!backdrop || !modal) return;
+  modalTrigger = trigger instanceof HTMLElement ? trigger : null;
+  updatePreferenceControls(readConsent()?.mode || 'necessary');
+  backdrop.hidden = false;
+  document.body.classList.add('consent-modal-open');
+  modal.focus();
+}
+
+function closePreferences({ returnFocus = true } = {}) {
+  if (!backdrop || backdrop.hidden) return;
+  backdrop.hidden = true;
+  document.body.classList.remove('consent-modal-open');
+  if (returnFocus && modalTrigger?.isConnected) modalTrigger.focus();
+  modalTrigger = null;
 }
 
 function injectScript(src, id) {
@@ -113,7 +147,7 @@ function loadGoogleAnalytics() {
   window.gtag('js', new Date());
   window.gtag('config', analyticsId);
   window.__roleGa4Loaded = true;
-  injectScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId)}`, 'ga4');
+  injectScript('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(analyticsId), 'ga4');
 }
 
 function loadGoogleTagManager(mode) {
@@ -122,7 +156,7 @@ function loadGoogleTagManager(mode) {
   prepareGoogleConsent(mode);
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   window.__roleGtmLoaded = true;
-  injectScript(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagManagerId)}`, 'gtm');
+  injectScript('https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(tagManagerId), 'gtm');
 }
 
 function loadMetaPixel() {
@@ -145,6 +179,8 @@ function loadMetaPixel() {
 }
 
 function activateTracking(consent) {
+  if (consent.mode === 'necessary') return;
+
   if (tagManagerId) {
     loadGoogleTagManager(consent.mode);
     return;
@@ -156,11 +192,12 @@ function activateTracking(consent) {
 }
 
 function updateConsent(mode) {
-  if (!['all', 'basic'].includes(mode)) return;
+  if (!['necessary', 'basic', 'all'].includes(mode)) return;
   const previous = readConsent();
   const changed = previous?.mode !== mode;
   saveConsent(mode);
   closePanel();
+  closePreferences({ returnFocus: false });
 
   if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleMetaPixelLoaded)) {
     updateGoogleConsent(mode);
@@ -171,13 +208,69 @@ function updateConsent(mode) {
   activateTracking({ mode });
 }
 
+function selectedPreferenceMode() {
+  if (fullTrackingInput?.checked) return 'all';
+  if (conversionInput?.checked) return 'basic';
+  return 'necessary';
+}
+
 function initializeTracking() {
   settingsButtons.forEach((button) => {
     button.hidden = !hasTrackingIds;
-    button.addEventListener('click', () => openPanel({ focus: true }));
+    button.addEventListener('click', () => openPreferences(button));
   });
+
+  const closeButton = modal?.querySelector('[data-consent-modal-close]');
+  closeButton?.addEventListener('click', () => closePreferences());
+
+  backdrop?.addEventListener('click', (event) => {
+    if (event.target === backdrop) closePreferences();
+  });
+
+  fullTrackingInput?.addEventListener('change', () => {
+    if (fullTrackingInput.checked && conversionInput) conversionInput.checked = true;
+    if (conversionInput) conversionInput.disabled = fullTrackingInput.checked;
+    if (conversionStatus) conversionStatus.textContent = fullTrackingInput.checked ? 'Incluídas' : conversionInput?.checked ? 'Ativo' : 'Desativado';
+    if (fullTrackingStatus) fullTrackingStatus.textContent = fullTrackingInput.checked ? 'Ativo' : 'Desativado';
+  });
+  conversionInput?.addEventListener('change', () => {
+    if (conversionStatus) conversionStatus.textContent = conversionInput.checked ? 'Ativo' : 'Desativado';
+  });
+
+  modal?.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closePreferences();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [...modal.querySelectorAll('a[href],button:not([disabled]),input:not([disabled])')]
+      .filter((element) => !element.closest('[hidden]'));
+    if (!focusable.length) return;
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
+
+  document.querySelectorAll('[data-consent-accept]').forEach((button) => {
+    button.addEventListener('click', () => updateConsent('all'));
+  });
+  document.querySelectorAll('[data-consent-reject]').forEach((button) => {
+    button.addEventListener('click', () => updateConsent('necessary'));
+  });
+  modal?.querySelector('[data-consent-save]')?.addEventListener('click', () => {
+    updateConsent(selectedPreferenceMode());
+  });
+
   if (!hasTrackingIds) {
     closePanel();
+    closePreferences({ returnFocus: false });
     return;
   }
 
@@ -188,13 +281,6 @@ function initializeTracking() {
   } else {
     openPanel();
   }
-
-  panel?.querySelector('[data-consent-accept]')?.addEventListener('click', () => {
-    updateConsent('all');
-  });
-  panel?.querySelector('[data-consent-basic]')?.addEventListener('click', () => {
-    updateConsent('basic');
-  });
 }
 
 export { initializeTracking };
