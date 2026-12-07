@@ -294,7 +294,14 @@ async function openContact() {
     if (!response.ok) throw new Error('contact');
     const payload = await response.json();
     if (!payload.url) throw new Error('url');
-    window.open(payload.url, '_blank', 'noopener');
+    const destination = new URL(payload.url);
+    if (destination.protocol !== 'https:' || destination.hostname !== 'wa.me') throw new Error('url');
+    const whatsappWindow = window.open('', '_blank');
+    if (!whatsappWindow) throw new Error('popup');
+    whatsappWindow.opener = null;
+    whatsappWindow.location.href = destination.href;
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event: 'matchie_whatsapp_contact' });
   } catch {
     showToast('Não foi possível abrir o contato agora. Tente novamente em instantes.');
   }

@@ -2,27 +2,24 @@ import config from './config.js';
 
 const CONSENT_KEY = 'role-site-tracking-consent-v1';
 const CONSENT_MAX_AGE = 60 * 60 * 24 * 45;
-const CONSENT_VERSION = 2;
-const DEFAULT_CONSENT = { analytics: true, marketing: false };
+const CONSENT_VERSION = 3;
 const configuredAnalyticsId = config.GA4_MEASUREMENT_ID.trim();
 const configuredTagManagerId = config.GTM_ID.trim();
 const configuredMetaPixelId = config.META_PIXEL_ID.trim();
 const analyticsId = /^G-[A-Z0-9]+$/i.test(configuredAnalyticsId) ? configuredAnalyticsId : '';
 const tagManagerId = /^GTM-[A-Z0-9]+$/i.test(configuredTagManagerId) ? configuredTagManagerId : '';
 const metaPixelId = /^\d{5,20}$/.test(configuredMetaPixelId) ? configuredMetaPixelId : '';
-const hasGoogleId = Boolean(analyticsId || tagManagerId);
-const hasTrackingIds = hasGoogleId || Boolean(metaPixelId);
+const hasTrackingIds = Boolean(analyticsId || tagManagerId || metaPixelId);
 
 const panel = document.querySelector('[data-consent-panel]');
-const marketingInput = document.querySelector('[data-consent-marketing]');
 const settingsButtons = [...document.querySelectorAll('[data-consent-settings]')];
 
 function readConsent() {
   const parseConsent = (raw) => {
     try {
       const value = JSON.parse(raw || 'null');
-      if (![1, CONSENT_VERSION].includes(value?.version) || typeof value.marketing !== 'boolean') return null;
-      return { analytics: true, marketing: value.marketing };
+      if (value?.version !== CONSENT_VERSION || !['all', 'basic'].includes(value.mode)) return null;
+      return { mode: value.mode };
     } catch {
       return null;
     }
@@ -46,8 +43,8 @@ function readConsent() {
   }
 }
 
-function saveConsent(consent) {
-  const value = JSON.stringify({ analytics: true, marketing: consent.marketing, version: CONSENT_VERSION, updatedAt: new Date().toISOString() });
+function saveConsent(mode) {
+  const value = JSON.stringify({ mode, version: CONSENT_VERSION, updatedAt: new Date().toISOString() });
   try {
     localStorage.setItem(CONSENT_KEY, value);
   } catch {}
@@ -58,12 +55,18 @@ function saveConsent(consent) {
   } catch {}
 }
 
+function consentState(mode) {
+  return {
+    matchie_consent_mode: mode,
+    matchie_conversion_consent: mode === 'basic' || mode === 'all',
+    matchie_full_tracking_consent: mode === 'all'
+  };
+}
+
 function openPanel({ focus = false } = {}) {
-  if (!panel || !marketingInput) return;
-  const current = readConsent() || DEFAULT_CONSENT;
-  marketingInput.checked = current.marketing;
+  if (!panel) return;
   panel.hidden = false;
-  if (focus) marketingInput.focus();
+  if (focus) panel.focus();
 }
 
 function closePanel() {
@@ -78,53 +81,52 @@ function injectScript(src, id) {
   document.head.append(script);
 }
 
-function prepareGoogleConsent(consent) {
+function prepareGoogleConsent(mode) {
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
-  const advertisingConsent = consent.marketing ? 'granted' : 'denied';
+  const granted = mode === 'all' ? 'granted' : 'denied';
   window.gtag('consent', 'default', {
-    analytics_storage: 'granted',
-    ad_storage: advertisingConsent,
-    ad_user_data: advertisingConsent,
-    ad_personalization: advertisingConsent
+    analytics_storage: granted,
+    ad_storage: granted,
+    ad_user_data: granted,
+    ad_personalization: granted,
+    wait_for_update: 500
   });
+  window.dataLayer.push(consentState(mode));
 }
 
-function updateGoogleConsent(consent) {
+function updateGoogleConsent(mode) {
   if (typeof window.gtag !== 'function') return;
-  const advertisingConsent = consent.marketing ? 'granted' : 'denied';
+  const granted = mode === 'all' ? 'granted' : 'denied';
   window.gtag('consent', 'update', {
-    analytics_storage: 'granted',
-    ad_storage: advertisingConsent,
-    ad_user_data: advertisingConsent,
-    ad_personalization: advertisingConsent
+    analytics_storage: granted,
+    ad_storage: granted,
+    ad_user_data: granted,
+    ad_personalization: granted
   });
+  window.dataLayer.push({ ...consentState(mode), event: 'matchie_consent_update' });
 }
 
-function loadGoogleAnalytics(consent) {
+function loadGoogleAnalytics() {
   if (!analyticsId || window.__roleGa4Loaded) return;
-  if (!/^G-[A-Z0-9]+$/i.test(analyticsId)) return;
 
-  prepareGoogleConsent(consent);
   window.gtag('js', new Date());
   window.gtag('config', analyticsId);
   window.__roleGa4Loaded = true;
   injectScript(`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(analyticsId)}`, 'ga4');
 }
 
-function loadGoogleTagManager(consent) {
+function loadGoogleTagManager(mode) {
   if (!tagManagerId || window.__roleGtmLoaded) return;
-  if (!/^GTM-[A-Z0-9]+$/i.test(tagManagerId)) return;
 
-  prepareGoogleConsent(consent);
+  prepareGoogleConsent(mode);
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   window.__roleGtmLoaded = true;
   injectScript(`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(tagManagerId)}`, 'gtm');
 }
 
-function loadMetaPixel(consent) {
-  if (!metaPixelId || !consent.marketing || window.__roleMetaPixelLoaded) return;
-  if (!/^\d{5,20}$/.test(metaPixelId)) return;
+function loadMetaPixel() {
+  if (!metaPixelId || window.__roleMetaPixelLoaded) return;
 
   const fbq = function (...args) {
     if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
@@ -143,31 +145,35 @@ function loadMetaPixel(consent) {
 }
 
 function activateTracking(consent) {
-  if (tagManagerId) loadGoogleTagManager(consent);
-  else loadGoogleAnalytics(consent);
-  loadMetaPixel(consent);
+  if (tagManagerId) {
+    loadGoogleTagManager(consent.mode);
+    return;
+  }
+
+  if (consent.mode !== 'all') return;
+  loadGoogleAnalytics();
+  loadMetaPixel();
 }
 
-function updateConsent(nextConsent) {
-  const previous = readConsent() || DEFAULT_CONSENT;
-  const normalizedConsent = { analytics: true, marketing: Boolean(nextConsent.marketing) };
-  const changed = previous.marketing !== normalizedConsent.marketing;
-  saveConsent(normalizedConsent);
+function updateConsent(mode) {
+  if (!['all', 'basic'].includes(mode)) return;
+  const previous = readConsent();
+  const changed = previous?.mode !== mode;
+  saveConsent(mode);
   closePanel();
 
   if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleMetaPixelLoaded)) {
-    updateGoogleConsent(normalizedConsent);
+    updateGoogleConsent(mode);
     window.location.reload();
     return;
   }
 
-  activateTracking(normalizedConsent);
+  activateTracking({ mode });
 }
 
 function initializeTracking() {
-  const hasMarketingOption = Boolean(metaPixelId || tagManagerId);
   settingsButtons.forEach((button) => {
-    button.hidden = !hasMarketingOption;
+    button.hidden = !hasTrackingIds;
     button.addEventListener('click', () => openPanel({ focus: true }));
   });
   if (!hasTrackingIds) {
@@ -176,25 +182,18 @@ function initializeTracking() {
   }
 
   const consent = readConsent();
-  activateTracking(consent || DEFAULT_CONSENT);
-  if (!panel || !marketingInput) return;
-
-  panel.querySelector('[data-consent-analytics-info]').hidden = !hasGoogleId;
-  panel.querySelector('[data-consent-marketing-option]').hidden = !hasMarketingOption;
-  if (consent || !hasMarketingOption) {
+  if (consent) {
+    activateTracking(consent);
     closePanel();
   } else {
     openPanel();
   }
 
-  panel.querySelector('[data-consent-reject]')?.addEventListener('click', () => {
-    updateConsent({ marketing: false });
+  panel?.querySelector('[data-consent-accept]')?.addEventListener('click', () => {
+    updateConsent('all');
   });
-  panel.querySelector('[data-consent-accept]')?.addEventListener('click', () => {
-    updateConsent({ marketing: hasMarketingOption });
-  });
-  panel.querySelector('[data-consent-save]')?.addEventListener('click', () => {
-    updateConsent({ marketing: marketingInput.checked });
+  panel?.querySelector('[data-consent-basic]')?.addEventListener('click', () => {
+    updateConsent('basic');
   });
 }
 

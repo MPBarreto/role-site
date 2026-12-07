@@ -322,22 +322,18 @@
     <div class="container footer-bottom"><span>© 2026 Matchie. Todos os direitos reservados.</span><span>Feito para noites que conectam pessoas.</span></div>
   </footer>
 
-  <aside class="consent-panel" data-consent-panel hidden role="region" aria-labelledby="consent-title" aria-live="polite">
+  <aside class="consent-panel" data-consent-panel hidden role="region" aria-labelledby="consent-title" aria-describedby="consent-details" aria-live="polite" tabindex="-1">
     <div class="consent-copy">
       <p class="eyebrow">Privacidade</p>
-      <h2 id="consent-title">Preferências de medição e marketing</h2>
-      <p><span data-consent-analytics-info hidden>A medição de audiência fica ativa para entendermos o uso do site. </span>Marketing e anúncios são opcionais e só serão ativados se você permitir.</p>
+      <h2 id="consent-title">Como você prefere usar o Matchie?</h2>
+      <p>Usamos cookies para melhorar sua experiência e organizar os eventos exibidos conforme suas preferências e localização.</p>
+      <p class="consent-note" id="consent-details">Com “Tags básicas”, medimos apenas o clique que abre o WhatsApp para falar com o time Matchie. A URL da página do clique e identificadores de atribuição podem ser enviados; não registramos pageviews nem seu histórico de navegação. “Aceitar cookies” ativa todas as tags de medição e anúncios, incluindo páginas visitadas e interações no site.</p>
       <a href="/privacy">Leia a Política de Privacidade</a>
     </div>
     <div class="consent-controls">
-      <fieldset>
-        <legend>Marketing e anúncios</legend>
-        <label data-consent-marketing-option><input type="checkbox" data-consent-marketing /> Permitir marketing e anúncios (Meta Ads)</label>
-      </fieldset>
       <div class="consent-actions">
-        <button class="btn btn-ghost btn-small" type="button" data-consent-reject>Recusar marketing</button>
-        <button class="btn btn-ghost btn-small" type="button" data-consent-save>Salvar escolha</button>
-        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar marketing</button>
+        <button class="btn btn-ghost btn-small" type="button" data-consent-accept>Aceitar cookies</button>
+        <button class="btn btn-ghost btn-small" type="button" data-consent-basic>Tags básicas</button>
       </div>
     </div>
   </aside>
