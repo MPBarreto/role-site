@@ -269,25 +269,85 @@
     <div class="container footer-bottom"><span>© 2026 Matchie. Todos os direitos reservados.</span><span>Feito para noites que conectam pessoas.</span></div>
   </footer>
 
-  <aside class="consent-panel" data-consent-panel hidden role="region" aria-labelledby="consent-title" aria-live="polite">
+  <aside class="consent-panel" data-consent-panel hidden role="region" aria-labelledby="consent-title" aria-describedby="consent-details" aria-live="polite">
     <div class="consent-copy">
       <p class="eyebrow">Privacidade</p>
-      <h2 id="consent-title">Preferências de medição e marketing</h2>
-      <p><span data-consent-analytics-info hidden>A medição de audiência fica ativa para entendermos o uso do site. </span>Marketing e anúncios são opcionais e só serão ativados se você permitir.</p>
-      <a href="/privacy">Leia a Política de Privacidade</a>
+      <h2 id="consent-title">Cookies no Matchie</h2>
+      <p id="consent-details">Usamos cookies para melhorar sua experiência e organizar eventos conforme suas preferências e localização.</p>
+      <div class="consent-links">
+        <button class="consent-inline-button" type="button" data-consent-modal-open>Preferências de cookies</button>
+        <a href="/privacy">Política de Privacidade</a>
+      </div>
     </div>
     <div class="consent-controls">
-      <fieldset>
-        <legend>Marketing e anúncios</legend>
-        <label data-consent-marketing-option><input type="checkbox" data-consent-marketing /> Permitir marketing e anúncios (Meta Ads)</label>
-      </fieldset>
       <div class="consent-actions">
-        <button class="btn btn-ghost btn-small" type="button" data-consent-reject>Recusar marketing</button>
-        <button class="btn btn-ghost btn-small" type="button" data-consent-save>Salvar escolha</button>
-        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar marketing</button>
+        <button class="btn btn-ghost btn-small" type="button" data-consent-reject>Rejeitar</button>
+        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar tudo</button>
       </div>
     </div>
   </aside>
+
+  <div class="consent-backdrop" data-consent-backdrop hidden>
+    <section class="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-modal-title" aria-describedby="consent-modal-description" tabindex="-1">
+      <header class="consent-modal-header">
+        <div>
+          <h2 id="consent-modal-title">Preferências de cookies</h2>
+          <p id="consent-modal-description">Escolha o que o Matchie pode usar. Você pode alterar sua escolha nas configurações de cookies do rodapé. <a href="/privacy#cookies">Política de cookies</a></p>
+        </div>
+        <button class="consent-modal-close" type="button" data-consent-modal-close aria-label="Fechar preferências de cookies">×</button>
+      </header>
+
+      <div class="consent-options">
+        <section class="consent-option" aria-labelledby="consent-necessary-title">
+          <div class="consent-option-copy">
+            <h3 id="consent-necessary-title">Necessários</h3>
+            <p>Guardam sua escolha e ajudam a manter a segurança e o funcionamento do site.</p>
+            <p class="consent-providers">Fornecedores: Matchie</p>
+          </div>
+          <div class="consent-option-state">
+            <span>🔒 Sempre ativos</span>
+            <input type="checkbox" checked disabled aria-label="Cookies necessários sempre ativos" />
+          </div>
+        </section>
+
+        <section class="consent-option" aria-labelledby="consent-conversion-title">
+          <div class="consent-option-copy">
+            <h3 id="consent-conversion-title">Medição de conversões</h3>
+            <p>Mede apenas quando você inicia contato com o time pelo WhatsApp. Não registra páginas visitadas.</p>
+            <p class="consent-providers">Fornecedores: Google Ads e Meta Pixel. A URL de origem e identificadores de atribuição podem acompanhar esse evento.</p>
+          </div>
+          <div class="consent-option-state">
+            <span data-consent-conversion-status>Desativado</span>
+            <label class="consent-switch">
+              <input type="checkbox" data-consent-conversions aria-label="Permitir medição de conversões" />
+              <span aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="consent-option" aria-labelledby="consent-full-title">
+          <div class="consent-option-copy">
+            <h3 id="consent-full-title">Navegação e anúncios</h3>
+            <p>Permite medir páginas visitadas e interações para analisar o uso do site e otimizar anúncios.</p>
+            <p class="consent-providers">Fornecedores: Google e Meta</p>
+          </div>
+          <div class="consent-option-state">
+            <span data-consent-full-status>Desativado</span>
+            <label class="consent-switch">
+              <input type="checkbox" data-consent-full aria-label="Permitir medição de navegação e anúncios" />
+              <span aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <footer class="consent-modal-actions">
+        <button class="btn btn-ghost btn-small" type="button" data-consent-reject>Rejeitar tudo</button>
+        <button class="btn btn-ghost btn-small" type="button" data-consent-save>Salvar escolhas</button>
+        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar tudo</button>
+      </footer>
+    </section>
+  </div>
   <form class="bot-trap" aria-hidden="true" tabindex="-1"><label>Empresa<input type="text" name="company" data-honeypot autocomplete="off" tabindex="-1" /></label></form>
   <div class="toast" role="status" aria-live="polite" data-toast></div>
   <script type="module" src="/app.js"></script>
