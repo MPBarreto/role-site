@@ -555,10 +555,10 @@ const styles = `
   @media(max-width:600px){.event-grid{grid-template-columns:1fr;max-width:640px;margin-inline:auto}.event-card img{aspect-ratio:1.7}}
 
   .hero-shade{background:linear-gradient(180deg,rgba(9,7,13,.42) 0%,rgba(9,7,13,.12) 28%,rgba(9,7,13,.04) 54%,rgba(9,7,13,.42) 78%,#09070d 100%),linear-gradient(90deg,rgba(9,7,13,.2),transparent 76%)}
-  .event-details{position:relative;z-index:2;margin:-50px 20px 0;padding:0 28px 38px;border:1px solid rgba(255,255,255,.12);border-radius:28px;background:linear-gradient(180deg,rgba(18,13,21,.97),rgba(12,8,16,.98));box-shadow:0 30px 80px rgba(0,0,0,.3)}
-  .event-intro{grid-column:1/-1;padding:31px 0 25px;border-bottom:1px solid var(--line)}
+  .event-details{position:relative;z-index:2;margin:0 20px;padding:36px 28px 38px;border:0;border-radius:0;background:transparent;box-shadow:none;row-gap:28px}
+  .event-intro{grid-column:1/-1;padding:0;border:0}
   .event-intro .eyebrow{margin:0 0 10px}
   .event-intro h1{max-width:1000px;margin:0;font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.06em;text-wrap:balance}
-  @media(max-width:760px){.event-details{grid-template-columns:minmax(0,1fr);gap:22px;margin:-30px 14px 0;padding:0 18px 26px;border-radius:22px}.event-intro{padding:23px 0 20px}.event-intro .eyebrow{font-size:10px}.event-intro h1{font-size:clamp(34px,8vw,48px)}}
+  @media(max-width:760px){.event-details{grid-template-columns:minmax(0,1fr);gap:22px;margin:0 14px;padding:28px 18px 26px}.event-intro .eyebrow{font-size:10px}.event-intro h1{font-size:clamp(34px,8vw,48px)}}
 
 `;
