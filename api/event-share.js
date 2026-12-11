@@ -276,8 +276,7 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
       : '';
   const body = `<header class="masthead masthead-overlay"><a class="brand" href="/" aria-label="Matchie"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a><div class="masthead-actions">${eventShareButton(canonical, title)}<a class="top-link" href="/events">Todos os eventos <span aria-hidden="true">→</span></a></div></header>
     <main class="event-main"><article class="event-hero"><img class="hero-image" src="${escapeHtml(image)}" alt="Capa de ${escapeHtml(title)}"><div class="hero-shade"></div>
-      <div class="hero-content"><p class="eyebrow">${escapeHtml(event.category || 'EVENTO')} · ${escapeHtml(event.city || '')}</p><h1>${escapeHtml(title)}</h1></div>
-    </article><section class="event-details"><div class="details-copy">${state}
+    </article><section class="event-details" aria-labelledby="event-title"><header class="event-intro"><p class="eyebrow">${escapeHtml(event.category || 'EVENTO')} · ${escapeHtml(event.city || '')}</p><h1 id="event-title">${escapeHtml(title)}</h1></header><div class="details-copy">${state}
       <div class="detail-line"><span class="detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 11h18"></path></svg></span><div><strong>${escapeHtml(startsAt)}</strong>${endsAt ? `<span>Até ${escapeHtml(endsAt)}</span>` : ''}</div></div>
       <div class="detail-line"><span class="detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span><div><strong>${escapeHtml(event.venue_name || '')}</strong><span>${escapeHtml([event.venue_address, event.city].filter(Boolean).join(' · '))}</span>${mapUrl ? `<a class="map-link" href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer">Ver no mapa ↗</a>` : ''}</div></div>
       ${price ? `<div class="detail-line"><span class="detail-icon" aria-hidden="true">R$</span><div><strong>Ingressos a partir de ${escapeHtml(price)}</strong><span>Consulte a disponibilidade no app Matchie.</span></div></div>` : ''}
@@ -554,5 +553,12 @@ const styles = `
   .share-toast.show{transform:translate(-50%,0)}
   .event-category-badge{position:absolute;top:14px;left:14px;z-index:1;max-width:calc(100% - 28px);padding:7px 11px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(9,7,13,.82);backdrop-filter:blur(12px);color:#fff;font-size:11px;font-weight:850;line-height:1.2;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
   @media(max-width:600px){.event-grid{grid-template-columns:1fr;max-width:640px;margin-inline:auto}.event-card img{aspect-ratio:1.7}}
+
+  .hero-shade{background:linear-gradient(180deg,rgba(9,7,13,.42) 0%,rgba(9,7,13,.12) 28%,rgba(9,7,13,.04) 54%,rgba(9,7,13,.42) 78%,#09070d 100%),linear-gradient(90deg,rgba(9,7,13,.2),transparent 76%)}
+  .event-details{position:relative;z-index:2;margin:-50px 20px 0;padding:0 28px 38px;border:1px solid rgba(255,255,255,.12);border-radius:28px;background:linear-gradient(180deg,rgba(18,13,21,.97),rgba(12,8,16,.98));box-shadow:0 30px 80px rgba(0,0,0,.3)}
+  .event-intro{grid-column:1/-1;padding:31px 0 25px;border-bottom:1px solid var(--line)}
+  .event-intro .eyebrow{margin:0 0 10px}
+  .event-intro h1{max-width:1000px;margin:0;font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.06em;text-wrap:balance}
+  @media(max-width:760px){.event-details{grid-template-columns:minmax(0,1fr);gap:22px;margin:-30px 14px 0;padding:0 18px 26px;border-radius:22px}.event-intro{padding:23px 0 20px}.event-intro .eyebrow{font-size:10px}.event-intro h1{font-size:clamp(34px,8vw,48px)}}
 
 `;
