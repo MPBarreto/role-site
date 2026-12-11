@@ -554,6 +554,7 @@ const styles = `
   .event-category-badge{position:absolute;top:14px;left:14px;z-index:1;max-width:calc(100% - 28px);padding:7px 11px;border:1px solid rgba(255,255,255,.2);border-radius:999px;background:rgba(9,7,13,.82);backdrop-filter:blur(12px);color:#fff;font-size:11px;font-weight:850;line-height:1.2;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
   @media(max-width:600px){.event-grid{grid-template-columns:1fr;max-width:640px;margin-inline:auto}.event-card img{aspect-ratio:1.7}}
 
+  .hero-image{object-position:center top}
   .hero-shade{background:linear-gradient(180deg,rgba(9,7,13,.42) 0%,rgba(9,7,13,.12) 28%,rgba(9,7,13,.04) 54%,rgba(9,7,13,.42) 78%,#09070d 100%),linear-gradient(90deg,rgba(9,7,13,.2),transparent 76%)}
   .event-details{position:relative;z-index:2;margin:0 20px;padding:36px 28px 38px;border:0;border-radius:0;background:transparent;box-shadow:none;row-gap:28px}
   .event-intro{grid-column:1/-1;padding:0;border:0}
