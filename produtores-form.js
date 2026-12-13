@@ -115,9 +115,11 @@ function initProducerForm(el) {
   function renderIntro() {
     shell(`
       <p class="producer-form-question">Oi! Em menos de 1 minuto eu entendo se o Matchie faz sentido para a sua casa. Posso te fazer algumas perguntas rápidas?</p>
-      <div class="producer-form-actions">
+      <div class="producer-form-actions producer-form-intro-actions">
         <button class="btn btn-primary" type="button" data-form-start>Pode começar</button>
+        <button class="btn btn-ghost" type="button" data-form-whatsapp>Prefiro falar no WhatsApp</button>
       </div>`);
+    bindWhatsapp();
     el.querySelector('[data-form-start]').addEventListener('click', () => {
       track('producer_form_start');
       fetchToken();

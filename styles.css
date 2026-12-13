@@ -968,3 +968,22 @@ body.consent-modal-open{overflow:hidden}
   .producer-form-actions .btn{flex:1 1 100%}
   .producer-contact-actions .btn{width:100%}
 }
+
+/* Conversa rápida: WhatsApp dentro do card, ao lado de "Pode começar" */
+.producer-page .producer-page-contact-grid>*{min-width:0}
+.producer-form-card{width:100%;max-width:100%;min-width:0;overflow-wrap:break-word}
+.producer-form-intro-actions{align-items:stretch}
+.producer-form-intro-actions .btn{flex:1 1 0;min-width:0;padding-inline:18px;text-align:center;white-space:normal;line-height:1.25}
+.producer-form-intro-actions .btn-primary{flex-grow:1.05}
+.producer-form-intro-actions .btn-ghost{flex-grow:1.35}
+@media(max-width:760px){
+  .producer-page .producer-page-contact{padding:56px 0 calc(56px + env(safe-area-inset-bottom,0px))}
+  .producer-page .producer-page-contact-grid{width:min(1180px,calc(100% - 32px));grid-template-columns:minmax(0,1fr);gap:26px}
+  .producer-page .producer-form-card{order:-1;scroll-margin-top:96px}
+  .producer-page .producer-page-contact-copy{max-width:100%}
+}
+@media(max-width:520px){
+  .producer-form-card{padding:22px 18px calc(20px + env(safe-area-inset-bottom,0px));border-radius:26px 26px 44px 26px}
+  .producer-form-intro-actions{flex-direction:column}
+  .producer-form-intro-actions .btn{flex:0 0 auto;width:100%}
+}
