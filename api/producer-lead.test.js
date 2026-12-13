@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateProducerLead, scoreLead } from './producer-lead.js';
+import { validateProducerLead, scoreLead, hubspotConfig, buildHubSpotSubmission } from './producer-lead.js';
 
 const valid = {
   answers: {
@@ -49,4 +49,56 @@ test('pontuação segue a especificação', () => {
   const { lead } = validateProducerLead(valid);
   // capacidade 501+ (2) + eventos 9+ (2) + outra ticketeira (2) + Curitiba (1)
   assert.deepEqual(scoreLead(lead), { score: 7, priority: 'quente' });
+});
+
+
+test('config HubSpot exige portal e form ID válidos', () => {
+  assert.equal(hubspotConfig({}), null);
+  assert.equal(hubspotConfig({ HUBSPOT_PORTAL_ID: '12345' }), null);
+  assert.equal(hubspotConfig({ HUBSPOT_PORTAL_ID: 'abc', HUBSPOT_PRODUCER_FORM_ID: 'form-1' }), null);
+  assert.equal(hubspotConfig({ HUBSPOT_PORTAL_ID: '12345', HUBSPOT_PRODUCER_FORM_ID: 'form-1', HUBSPOT_FORMS_API_HOST: 'evil.example.com' }), null);
+  assert.deepEqual(
+    hubspotConfig({ HUBSPOT_PORTAL_ID: '12345', HUBSPOT_PRODUCER_FORM_ID: 'form-1' }),
+    { portalId: '12345', formId: 'form-1', host: 'api.hsforms.com' },
+  );
+  assert.equal(
+    hubspotConfig({ HUBSPOT_PORTAL_ID: '12345', HUBSPOT_PRODUCER_FORM_ID: 'form-1', HUBSPOT_FORMS_API_HOST: 'api-eu1.hsforms.com' }).host,
+    'api-eu1.hsforms.com',
+  );
+});
+
+test('payload Forms API mapeia campos, contexto e consentimento', () => {
+  const { lead } = validateProducerLead(valid);
+  const body = {
+    consent_text: 'Posso usar esses dados...?', consent_version: 'produtores-v1',
+    idempotency_key: 'key-1', page_url: 'https://matchie.events/produtores?utm_source=meta#form',
+    attribution: { utm_source: 'meta', utm_campaign: 'produtores', fbclid: 'abc123' },
+  };
+  const submission = buildHubSpotSubmission(lead, body);
+  const fields = Object.fromEntries(submission.fields.map((f) => [f.name, f.value]));
+  assert.equal(fields.firstname, 'Marina');
+  assert.equal(fields.lastname, undefined);
+  assert.equal(fields.email, 'marina@casa.com.br');
+  assert.equal(fields.phone, '+5541999999999');
+  assert.equal(fields.company, 'Bar Exemplo');
+  assert.equal(fields.city, 'Curitiba');
+  assert.equal(fields.state, 'PR');
+  assert.equal(fields.matchie_tipo_casa, 'bar');
+  assert.equal(fields.matchie_lead_score, '7');
+  assert.equal(fields.matchie_lead_priority, 'quente');
+  assert.equal(fields.matchie_utm_source, 'meta');
+  assert.equal(fields.matchie_fbclid, 'abc123');
+  assert.equal(fields.matchie_utm_medium, undefined);
+  assert.equal(submission.context.pageUri, 'https://matchie.events/produtores?utm_source=meta');
+  assert.equal(submission.context.hutk, undefined);
+  assert.equal(submission.legalConsentOptions.consent.consentToProcess, true);
+  assert.equal(submission.legalConsentOptions.consent.communications, undefined);
+});
+
+test('hutk só entra com consentimento de tracking e formato válido', () => {
+  const { lead } = validateProducerLead(valid);
+  const hutk = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
+  assert.equal(buildHubSpotSubmission(lead, { hutk }).context.hutk, undefined);
+  assert.equal(buildHubSpotSubmission(lead, { hutk, tracking_consent: true }).context.hutk, hutk);
+  assert.equal(buildHubSpotSubmission(lead, { hutk: 'x";drop', tracking_consent: true }).context.hutk, undefined);
 });

@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "node --check vite.config.js && node --check config.js && node --check app.js && node --check produtores-form.js && node --check api/events.js && node --check api/event-share.js && node --check api/sitemap.js && node --check api/contact.js && node --check api/contact-token.js && node --check api/producer-lead.js",
+    "check": "node --check vite.config.js && node --check config.js && node --check app.js && node --check tracking.js && node --check produtores-form.js && node --check api/events.js && node --check api/event-share.js && node --check api/sitemap.js && node --check api/contact.js && node --check api/contact-token.js && node --check api/producer-lead.js",
     "test:event-link": "node --test api/event-share.test.js",
     "test:producer-lead": "node --test api/producer-lead.test.js"
   },

@@ -116,6 +116,83 @@ function rateLimit(ip) {
   return current.count <= MAX_REQUESTS_PER_WINDOW;
 }
 
+// --- HubSpot Forms API -----------------------------------------------------
+// Envio pelo formulário criado no HubSpot (Forms API de submissão), sem
+// webhook genérico e sem token: portal ID + form ID identificam o form.
+// Todos os campos abaixo precisam existir no formulário do HubSpot com
+// exatamente estes nomes internos, senão a submissão é recusada.
+export function hubspotConfig(env = process.env) {
+  const portalId = clean(env.HUBSPOT_PORTAL_ID, 30);
+  const formId = clean(env.HUBSPOT_PRODUCER_FORM_ID, 80);
+  const host = clean(env.HUBSPOT_FORMS_API_HOST, 80) || 'api.hsforms.com';
+  if (!/^\d+$/.test(portalId) || !/^[A-Za-z0-9-]+$/.test(formId)) return null;
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*\.hsforms\.com$/i.test(host)) return null;
+  return { portalId, formId, host };
+}
+
+export function buildHubSpotSubmission(lead, body = {}, scored = scoreLead(lead)) {
+  const attribution = {};
+  if (body.attribution && typeof body.attribution === 'object') {
+    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid']) {
+      const value = clean(body.attribution[key], 300);
+      if (value) attribution[key] = value;
+    }
+  }
+  const [firstname, ...rest] = lead.nome.split(/\s+/);
+  const values = {
+    firstname,
+    lastname: rest.join(' '),
+    email: lead.email,
+    phone: lead.whatsapp_e164,
+    company: lead.casa_nome,
+    city: lead.cidade,
+    state: lead.uf,
+    matchie_tipo_casa: lead.tipo_casa,
+    matchie_capacidade: lead.capacidade,
+    matchie_eventos_mes: lead.eventos_mes,
+    matchie_ticketeira_atual: lead.ticketeira_atual,
+    matchie_ticketeira_nome: lead.ticketeira_nome,
+    matchie_dor_principal: lead.dor_principal,
+    matchie_lead_score: String(scored.score),
+    matchie_lead_priority: scored.priority,
+    matchie_lead_source: 'produtores_form',
+    matchie_utm_source: attribution.utm_source,
+    matchie_utm_medium: attribution.utm_medium,
+    matchie_utm_campaign: attribution.utm_campaign,
+    matchie_utm_content: attribution.utm_content,
+    matchie_utm_term: attribution.utm_term,
+    matchie_fbclid: attribution.fbclid,
+    matchie_consent_version: clean(body.consent_version, 50),
+    matchie_idempotency_key: clean(body.idempotency_key, 100),
+  };
+  const fields = Object.entries(values)
+    .filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '')
+    .map(([name, value]) => ({ name, value: String(value) }));
+
+  const pageUrl = clean(body.page_url, 500);
+  const context = {
+    pageUri: /^https:\/\/(www\.)?matchie\.events\/produtores/.test(pageUrl)
+      ? pageUrl.split('#')[0]
+      : 'https://matchie.events/produtores',
+    pageName: 'Para Produtores — Matchie',
+  };
+  // hutk só com consentimento de tracking e formato válido do cookie hubspotutk.
+  const hutk = clean(body.hutk, 100);
+  if (body.tracking_consent === true && /^[A-Za-z0-9-]{16,100}$/.test(hutk)) {
+    context.hutk = hutk;
+  }
+  return {
+    fields,
+    context,
+    legalConsentOptions: {
+      consent: {
+        consentToProcess: true,
+        text: clean(body.consent_text, 500),
+      },
+    },
+  };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -140,53 +217,24 @@ export default async function handler(req, res) {
   const { lead, errors, ok } = validateProducerLead(body);
   if (!ok) return res.status(422).json({ error: 'Confira os dados e tente de novo.', fields: errors });
 
-  const webhookUrl = process.env.HUBSPOT_PRODUCER_WEBHOOK_URL || '';
-  if (!webhookUrl) {
+  const hubspot = hubspotConfig();
+  if (!hubspot) {
     return res.status(503).json({ error: 'Canal de cadastro ainda não configurado. Fale com o time no WhatsApp.' });
   }
-  const { score, priority } = scoreLead(lead);
-  const attribution = {};
-  if (body.attribution && typeof body.attribution === 'object') {
-    for (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid']) {
-      const value = clean(body.attribution[key], 300);
-      if (value) attribution[key] = value;
-    }
-  }
-  const payload = {
-    source: 'produtores_form',
-    submitted_at: new Date().toISOString(),
-    idempotency_key: idempotencyKey || null,
-    contact: { nome: lead.nome, email: lead.email, whatsapp: lead.whatsapp_e164 },
-    company: {
-      casa_nome: lead.casa_nome, cidade: lead.cidade, uf: lead.uf,
-      tipo_casa: lead.tipo_casa, capacidade: lead.capacidade,
-      eventos_mes: lead.eventos_mes, ticketeira_atual: lead.ticketeira_atual,
-      ticketeira_nome: lead.ticketeira_nome || null,
-    },
-    deal: {
-      title: `${lead.casa_nome} — ${lead.cidade}/${lead.uf}`,
-      dor_principal: lead.dor_principal, score, priority,
-    },
-    consent: {
-      granted: true,
-      text: clean(body.consent_text, 500),
-      version: clean(body.consent_version, 50),
-    },
-    attribution,
-    page_url: clean(body.page_url, 500),
-  };
+  const submission = buildHubSpotSubmission(lead, body);
   try {
-    const headers = { 'Content-Type': 'application/json' };
-    if (process.env.HUBSPOT_WEBHOOK_SECRET) {
-      headers['X-Matchie-Webhook-Secret'] = process.env.HUBSPOT_WEBHOOK_SECRET;
-    }
-    const response = await fetch(webhookUrl, {
-      method: 'POST', headers, body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!response.ok) throw new Error(`webhook_${response.status}`);
+    const response = await fetch(
+      `https://${hubspot.host}/submissions/v3/integration/submit/${hubspot.portalId}/${hubspot.formId}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(submission),
+        signal: AbortSignal.timeout(10000),
+      },
+    );
+    if (!response.ok) throw new Error(`hubspot_forms_${response.status}`);
   } catch (error) {
-    console.error('[api/producer-lead] HubSpot webhook failed:', error instanceof Error ? error.message : 'unknown');
+    console.error('[api/producer-lead] HubSpot Forms API failed:', error instanceof Error ? error.message : 'unknown');
     return res.status(502).json({ error: 'Não foi possível encaminhar agora. Tente de novo ou fale no WhatsApp.' });
   }
   if (idempotencyKey) {

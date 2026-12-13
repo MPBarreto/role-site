@@ -26,6 +26,18 @@ function track(event, extra = {}) {
   window.dataLayer.push({ event, ...extra });
 }
 
+function hubspotTrackingContext() {
+  // hutk só é lido/enviado se a pessoa aceitou navegação e anúncios (modo all),
+  // que é o consentimento que libera o tracking do HubSpot nesta página.
+  try {
+    const consent = JSON.parse(localStorage.getItem('role-site-tracking-consent-v1') || 'null');
+    if (consent?.mode !== 'all') return {};
+  } catch { return {}; }
+  const match = document.cookie.split('; ').find((entry) => entry.startsWith('hubspotutk='));
+  const hutk = match ? decodeURIComponent(match.slice('hubspotutk='.length)) : '';
+  return /^[A-Za-z0-9-]{16,100}$/.test(hutk) ? { hutk, tracking_consent: true } : {};
+}
+
 function captureAttribution() {
   const params = new URLSearchParams(window.location.search);
   const keys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid'];
@@ -184,6 +196,7 @@ function initProducerForm(el) {
           consent_text: CONSENT_TEXT,
           consent_version: CONSENT_VERSION,
           attribution,
+          ...hubspotTrackingContext(),
           page_url: window.location.href,
         }),
       });

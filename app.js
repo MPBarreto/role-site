@@ -86,16 +86,6 @@ function configureStoreLinks() {
   if (storeColumn) storeColumn.hidden = !hasVisibleStore;
 }
 
-function configureProducerLinks() {
-  if (!config.PRODUCER_SIGNUP_URL) return;
-  $$('[data-producer-signup]').forEach(element => {
-    element.href = config.PRODUCER_SIGNUP_URL;
-    element.target = '_blank';
-    element.rel = 'noopener';
-    element.hidden = false;
-  });
-}
-
 function formatEventDate(iso) {
   if (!iso) return 'PRÓXIMO ROLÊ';
   const date = new Date(iso);
@@ -315,6 +305,5 @@ $$('[data-contact-trigger]').forEach(element => element.addEventListener('click'
 }));
 
 configureStoreLinks();
-configureProducerLinks();
 initializeTracking();
 loadEvents();
