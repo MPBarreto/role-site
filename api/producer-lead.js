@@ -119,7 +119,13 @@ function rateLimit(ip) {
 // --- HubSpot Forms API -----------------------------------------------------
 // Envio pelo formulário criado no HubSpot (Forms API de submissão), sem
 // webhook genérico e sem token: portal ID + form ID identificam o form.
-// Todos os campos abaixo precisam existir no formulário do HubSpot com
+// Plano gratuito do HubSpot: limite de 10 propriedades personalizadas no
+// total da conta, e já existem propriedades matchie_* de empresa. Por isso
+// este form usa só propriedades padrão de contato (firstname, lastname,
+// email, phone, company, city, state) e no máximo 2 personalizadas novas:
+// matchie_lead_prioridade (dropdown quente/morno/nutrir) e
+// matchie_lead_detalhes (texto multilinha com o restante da qualificação).
+// Todos os campos enviados precisam existir no formulário do HubSpot com
 // exatamente estes nomes internos, senão a submissão é recusada.
 export function hubspotConfig(env = process.env) {
   const portalId = clean(env.HUBSPOT_PORTAL_ID, 30);
@@ -139,6 +145,26 @@ export function buildHubSpotSubmission(lead, body = {}, scored = scoreLead(lead)
     }
   }
   const [firstname, ...rest] = lead.nome.split(/\s+/);
+  // Qualificação e atribuição consolidadas em texto legível, para não
+  // consumir propriedades personalizadas do plano gratuito. UTMs também
+  // seguem pelo hutk/contexto quando há consentimento de tracking, mas os
+  // valores textuais ficam registrados aqui para não se perderem.
+  const detalhes = [
+    `Tipo de casa: ${lead.tipo_casa}`,
+    `Capacidade: ${lead.capacidade}`,
+    `Eventos por mês: ${lead.eventos_mes}`,
+    `Ticketeira atual: ${lead.ticketeira_atual}${lead.ticketeira_nome ? ` (${lead.ticketeira_nome})` : ''}`,
+    `Dor principal: ${lead.dor_principal}`,
+    `Pontuação: ${scored.score}`,
+    'Origem: produtores_form',
+    ...['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid']
+      .filter((key) => attribution[key])
+      .map((key) => `${key}: ${attribution[key]}`),
+    ...(clean(body.consent_version, 50)
+      ? [`Versão do consentimento: ${clean(body.consent_version, 50)}`] : []),
+    ...(clean(body.idempotency_key, 100)
+      ? [`Chave de idempotência: ${clean(body.idempotency_key, 100)}`] : []),
+  ].join('\n');
   const values = {
     firstname,
     lastname: rest.join(' '),
@@ -147,23 +173,8 @@ export function buildHubSpotSubmission(lead, body = {}, scored = scoreLead(lead)
     company: lead.casa_nome,
     city: lead.cidade,
     state: lead.uf,
-    matchie_tipo_casa: lead.tipo_casa,
-    matchie_capacidade: lead.capacidade,
-    matchie_eventos_mes: lead.eventos_mes,
-    matchie_ticketeira_atual: lead.ticketeira_atual,
-    matchie_ticketeira_nome: lead.ticketeira_nome,
-    matchie_dor_principal: lead.dor_principal,
-    matchie_lead_score: String(scored.score),
-    matchie_lead_priority: scored.priority,
-    matchie_lead_source: 'produtores_form',
-    matchie_utm_source: attribution.utm_source,
-    matchie_utm_medium: attribution.utm_medium,
-    matchie_utm_campaign: attribution.utm_campaign,
-    matchie_utm_content: attribution.utm_content,
-    matchie_utm_term: attribution.utm_term,
-    matchie_fbclid: attribution.fbclid,
-    matchie_consent_version: clean(body.consent_version, 50),
-    matchie_idempotency_key: clean(body.idempotency_key, 100),
+    matchie_lead_prioridade: scored.priority,
+    matchie_lead_detalhes: detalhes,
   };
   const fields = Object.entries(values)
     .filter(([, value]) => value !== undefined && value !== null && String(value).trim() !== '')

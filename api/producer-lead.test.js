@@ -67,7 +67,7 @@ test('config HubSpot exige portal e form ID válidos', () => {
   );
 });
 
-test('payload Forms API mapeia campos, contexto e consentimento', () => {
+test('payload Forms API usa só padrão + 2 personalizadas, contexto e consentimento', () => {
   const { lead } = validateProducerLead(valid);
   const body = {
     consent_text: 'Posso usar esses dados...?', consent_version: 'produtores-v1',
@@ -83,12 +83,24 @@ test('payload Forms API mapeia campos, contexto e consentimento', () => {
   assert.equal(fields.company, 'Bar Exemplo');
   assert.equal(fields.city, 'Curitiba');
   assert.equal(fields.state, 'PR');
-  assert.equal(fields.matchie_tipo_casa, 'bar');
-  assert.equal(fields.matchie_lead_score, '7');
-  assert.equal(fields.matchie_lead_priority, 'quente');
-  assert.equal(fields.matchie_utm_source, 'meta');
-  assert.equal(fields.matchie_fbclid, 'abc123');
-  assert.equal(fields.matchie_utm_medium, undefined);
+  // Limite do plano gratuito: nenhuma personalizada além das 2 novas.
+  const custom = Object.keys(fields).filter((name) => name.startsWith('matchie_'));
+  assert.deepEqual(custom.sort(), ['matchie_lead_detalhes', 'matchie_lead_prioridade']);
+  assert.equal(fields.matchie_lead_prioridade, 'quente');
+  const detalhes = fields.matchie_lead_detalhes;
+  assert.match(detalhes, /Tipo de casa: bar/);
+  assert.match(detalhes, /Capacidade: 501_1000/);
+  assert.match(detalhes, /Eventos por mês: 9_15/);
+  assert.match(detalhes, /Ticketeira atual: outra_ticketeira \(X\)/);
+  assert.match(detalhes, /Dor principal: vender_ultima_hora/);
+  assert.match(detalhes, /Pontuação: 7/);
+  assert.match(detalhes, /Origem: produtores_form/);
+  assert.match(detalhes, /utm_source: meta/);
+  assert.match(detalhes, /utm_campaign: produtores/);
+  assert.match(detalhes, /fbclid: abc123/);
+  assert.doesNotMatch(detalhes, /utm_medium/);
+  assert.match(detalhes, /Versão do consentimento: produtores-v1/);
+  assert.match(detalhes, /Chave de idempotência: key-1/);
   assert.equal(submission.context.pageUri, 'https://matchie.events/produtores?utm_source=meta');
   assert.equal(submission.context.hutk, undefined);
   assert.equal(submission.legalConsentOptions.consent.consentToProcess, true);
