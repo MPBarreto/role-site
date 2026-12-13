@@ -86,15 +86,6 @@ function configureStoreLinks() {
   if (storeColumn) storeColumn.hidden = !hasVisibleStore;
 }
 
-function configureProducerLinks() {
-  if (!config.PRODUCER_SIGNUP_URL) return;
-  $$('[data-producer-link]').forEach(element => {
-    element.href = config.PRODUCER_SIGNUP_URL;
-    element.target = '_blank';
-    element.rel = 'noopener';
-  });
-}
-
 function formatEventDate(iso) {
   if (!iso) return 'PRÓXIMO ROLÊ';
   const date = new Date(iso);
@@ -302,6 +293,7 @@ async function openContact() {
     whatsappWindow.location.href = destination.href;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push({ event: 'matchie_whatsapp_contact' });
+    window.dataLayer.push({ event: 'whatsapp_click' });
   } catch {
     showToast('Não foi possível abrir o contato agora. Tente novamente em instantes.');
   }
@@ -311,13 +303,7 @@ $$('[data-contact-trigger]').forEach(element => element.addEventListener('click'
   event.preventDefault();
   openContact();
 }));
-$$('[data-producer-link]').forEach(element => element.addEventListener('click', event => {
-  if (config.PRODUCER_SIGNUP_URL) return;
-  event.preventDefault();
-  openContact();
-}));
 
 configureStoreLinks();
-configureProducerLinks();
 initializeTracking();
 loadEvents();
