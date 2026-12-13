@@ -16,12 +16,11 @@ const hubspotTrackingHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hs-scripts\.com$/i.test
 // Decisão de Marcos (2026-12-13): em /produtores, o Meta Pixel roda mesmo sem
 // consentimento do banner, para a campanha conseguir otimizar. É uma exceção
 // escopada à ADR 0061 (que cancelou Pixel/CAPI de compra): só esta página, sem
-// dado de participante ou de compra. Não expandir para outras páginas.
-// GTM também fica escopado a /produtores (medição de campanha); GA4 direto e
-// HubSpot seguem as regras de consentimento abaixo.
+// dado de participante ou de compra. Fora de /produtores, o Pixel só carrega
+// com o consentimento completo do banner (Navegação e anúncios).
 const isProducerPage = /^\/produtores(\.html)?\/?$/.test(window.location.pathname);
 const hasTrackingIds = Boolean(
-  analyticsId || (isProducerPage && (tagManagerId || metaPixelId || hubspotPortalId))
+  analyticsId || tagManagerId || metaPixelId || (isProducerPage && hubspotPortalId)
 );
 
 const panel = document.querySelector('[data-consent-panel]');
@@ -80,9 +79,10 @@ function consentState(mode) {
     matchie_consent_mode: mode,
     matchie_conversion_consent: mode === 'basic' || mode === 'all',
     matchie_full_tracking_consent: mode === 'all',
-    // Sinal para o contêiner GTM não duplicar PageView/Lead do Pixel, que em
-    // /produtores é gerenciado direto pelo código (tracking.js/produtores-form.js).
-    matchie_meta_pixel_code_managed: isProducerPage && Boolean(metaPixelId)
+    // Sinal para o contêiner GTM não duplicar o Pixel, que é gerenciado direto
+    // pelo código (tracking.js/produtores-form.js) em todo o site: imediato em
+    // /produtores e só com consentimento completo nas demais páginas.
+    matchie_meta_pixel_code_managed: Boolean(metaPixelId)
   };
 }
 
@@ -176,8 +176,10 @@ function loadGoogleTagManager(mode) {
 }
 
 function loadMetaPixel() {
-  // Só /produtores, independente do consentimento do banner (decisão acima).
-  if (!isProducerPage || !metaPixelId || window.__roleMetaPixelLoaded) return;
+  // Quem chama decide a regra: initializeTracking chama direto só em
+  // /produtores; activateTracking chama nas demais páginas só no modo all.
+  // A trava __roleMetaPixelLoaded garante PageView uma única vez por página.
+  if (!metaPixelId || window.__roleMetaPixelLoaded) return;
 
   const fbq = function (...args) {
     if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
@@ -203,20 +205,23 @@ function loadHubSpotTracking() {
 
 function activateTracking(consent) {
   // Pixel de /produtores já foi carregado em initializeTracking, sem depender
-  // do banner. HubSpot é medição de navegação: só no consentimento completo.
-  if (consent.mode === 'all') loadHubSpotTracking();
+  // do banner. Nas demais páginas ele só entra aqui, no consentimento
+  // completo (Navegação e anúncios). HubSpot idem, e só em /produtores.
+  if (consent.mode === 'all') {
+    loadHubSpotTracking();
+    if (!isProducerPage) loadMetaPixel();
+  }
   if (consent.mode === 'necessary') return;
 
-  // GTM é medição de campanha: só em /produtores e só com consentimento
-  // basic/all. Fora daqui ele não carrega, então não dispara Pixel em outras
-  // páginas. Tags de Meta Pixel dentro do contêiner devem ficar desativadas
-  // para não duplicar o PageView/Lead gerenciados pelo código.
-  if (isProducerPage && tagManagerId) {
-    loadGoogleTagManager(consent.mode);
-    return;
-  }
+  // GTM carrega no site todo com consentimento basic/all, como antes. Tags de
+  // Meta Pixel dentro do contêiner devem ficar desativadas ou condicionadas ao
+  // sinal matchie_meta_pixel_code_managed, para não duplicar o Pixel do código
+  // nem disparar fora da regra acima: o código não desliga tag do contêiner.
+  if (tagManagerId) loadGoogleTagManager(consent.mode);
 
-  if (consent.mode !== 'all') return;
+  // GA4 direto só no consentimento completo e sem GTM, para não duplicar a
+  // medição que o contêiner já faz.
+  if (consent.mode !== 'all' || tagManagerId) return;
   loadGoogleAnalytics();
 }
 
@@ -228,9 +233,12 @@ function updateConsent(mode) {
   closePanel();
   closePreferences({ returnFocus: false });
 
-  // Pixel de /produtores não entra aqui: ele roda independente do banner, então
-  // mudar a escolha não deve recarregar a página nem duplicar o PageView.
-  if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleHubSpotLoaded)) {
+  // Revogar depois de carregar recarrega a página, como já era com GA4/GTM/
+  // HubSpot, e o Pixel fora de /produtores não volta sem novo aceite. Em
+  // /produtores o Pixel sozinho não força reload: ele roda independente do
+  // banner e recarregar só duplicaria o PageView.
+  const pixelRevocable = !isProducerPage && window.__roleMetaPixelLoaded;
+  if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleHubSpotLoaded || pixelRevocable)) {
     updateGoogleConsent(mode);
     window.location.reload();
     return;
@@ -299,8 +307,9 @@ function initializeTracking() {
     updateConsent(selectedPreferenceMode());
   });
 
-  // Pixel primeiro, sem esperar o banner (só /produtores; ver decisão no topo).
-  loadMetaPixel();
+  // Pixel primeiro, sem esperar o banner, só em /produtores (decisão no topo).
+  // Nas demais páginas ele espera o consentimento completo em activateTracking.
+  if (isProducerPage) loadMetaPixel();
 
   if (!hasTrackingIds) {
     closePanel();
