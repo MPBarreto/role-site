@@ -13,9 +13,16 @@ const configuredHubspotPortalId = (config.HUBSPOT_PORTAL_ID || '').trim();
 const hubspotPortalId = /^\d+$/.test(configuredHubspotPortalId) ? configuredHubspotPortalId : '';
 const hubspotTrackingHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hs-scripts\.com$/i.test((config.HUBSPOT_TRACKING_HOST || '').trim())
   ? config.HUBSPOT_TRACKING_HOST.trim() : 'js.hs-scripts.com';
-// Tracking do HubSpot só em /produtores, para atribuir o form de produtores.
+// Decisão de Marcos (2026-12-13): em /produtores, o Meta Pixel roda mesmo sem
+// consentimento do banner, para a campanha conseguir otimizar. É uma exceção
+// escopada à ADR 0061 (que cancelou Pixel/CAPI de compra): só esta página, sem
+// dado de participante ou de compra. Não expandir para outras páginas.
+// GTM também fica escopado a /produtores (medição de campanha); GA4 direto e
+// HubSpot seguem as regras de consentimento abaixo.
 const isProducerPage = /^\/produtores(\.html)?\/?$/.test(window.location.pathname);
-const hasTrackingIds = Boolean(analyticsId || tagManagerId || metaPixelId || (isProducerPage && hubspotPortalId));
+const hasTrackingIds = Boolean(
+  analyticsId || (isProducerPage && (tagManagerId || metaPixelId || hubspotPortalId))
+);
 
 const panel = document.querySelector('[data-consent-panel]');
 const backdrop = document.querySelector('[data-consent-backdrop]');
@@ -72,7 +79,10 @@ function consentState(mode) {
   return {
     matchie_consent_mode: mode,
     matchie_conversion_consent: mode === 'basic' || mode === 'all',
-    matchie_full_tracking_consent: mode === 'all'
+    matchie_full_tracking_consent: mode === 'all',
+    // Sinal para o contêiner GTM não duplicar PageView/Lead do Pixel, que em
+    // /produtores é gerenciado direto pelo código (tracking.js/produtores-form.js).
+    matchie_meta_pixel_code_managed: isProducerPage && Boolean(metaPixelId)
   };
 }
 
@@ -166,7 +176,8 @@ function loadGoogleTagManager(mode) {
 }
 
 function loadMetaPixel() {
-  if (!metaPixelId || window.__roleMetaPixelLoaded) return;
+  // Só /produtores, independente do consentimento do banner (decisão acima).
+  if (!isProducerPage || !metaPixelId || window.__roleMetaPixelLoaded) return;
 
   const fbq = function (...args) {
     if (fbq.callMethod) fbq.callMethod.apply(fbq, args);
@@ -191,18 +202,22 @@ function loadHubSpotTracking() {
 }
 
 function activateTracking(consent) {
-  // HubSpot é medição de navegação: só no consentimento completo (all).
+  // Pixel de /produtores já foi carregado em initializeTracking, sem depender
+  // do banner. HubSpot é medição de navegação: só no consentimento completo.
   if (consent.mode === 'all') loadHubSpotTracking();
   if (consent.mode === 'necessary') return;
 
-  if (tagManagerId) {
+  // GTM é medição de campanha: só em /produtores e só com consentimento
+  // basic/all. Fora daqui ele não carrega, então não dispara Pixel em outras
+  // páginas. Tags de Meta Pixel dentro do contêiner devem ficar desativadas
+  // para não duplicar o PageView/Lead gerenciados pelo código.
+  if (isProducerPage && tagManagerId) {
     loadGoogleTagManager(consent.mode);
     return;
   }
 
   if (consent.mode !== 'all') return;
   loadGoogleAnalytics();
-  loadMetaPixel();
 }
 
 function updateConsent(mode) {
@@ -213,7 +228,9 @@ function updateConsent(mode) {
   closePanel();
   closePreferences({ returnFocus: false });
 
-  if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleMetaPixelLoaded || window.__roleHubSpotLoaded)) {
+  // Pixel de /produtores não entra aqui: ele roda independente do banner, então
+  // mudar a escolha não deve recarregar a página nem duplicar o PageView.
+  if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleHubSpotLoaded)) {
     updateGoogleConsent(mode);
     window.location.reload();
     return;
@@ -281,6 +298,9 @@ function initializeTracking() {
   modal?.querySelector('[data-consent-save]')?.addEventListener('click', () => {
     updateConsent(selectedPreferenceMode());
   });
+
+  // Pixel primeiro, sem esperar o banner (só /produtores; ver decisão no topo).
+  loadMetaPixel();
 
   if (!hasTrackingIds) {
     closePanel();
