@@ -24,6 +24,16 @@ const STEPS = [
 function track(event, extra = {}) {
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event, ...extra });
+
+  // Meta Pixel (só /produtores, carregado por tracking.js): eventos sem
+  // nenhum dado pessoal. Lead é o evento de otimização da campanha e só
+  // dispara depois do sucesso do servidor, junto do producer_lead_submit.
+  if (typeof window.fbq !== 'function') return;
+  if (event === 'producer_form_open') {
+    window.fbq('track', 'ViewContent', { content_name: 'produtores_form' });
+  } else if (event === 'producer_lead_submit') {
+    window.fbq('track', 'Lead', { content_name: 'produtores_form' });
+  }
 }
 
 function hubspotTrackingContext() {
