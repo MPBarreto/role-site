@@ -9,7 +9,13 @@ const configuredMetaPixelId = config.META_PIXEL_ID.trim();
 const analyticsId = /^G-[A-Z0-9]+$/i.test(configuredAnalyticsId) ? configuredAnalyticsId : '';
 const tagManagerId = /^GTM-[A-Z0-9]+$/i.test(configuredTagManagerId) ? configuredTagManagerId : '';
 const metaPixelId = /^\d{5,20}$/.test(configuredMetaPixelId) ? configuredMetaPixelId : '';
-const hasTrackingIds = Boolean(analyticsId || tagManagerId || metaPixelId);
+const configuredHubspotPortalId = (config.HUBSPOT_PORTAL_ID || '').trim();
+const hubspotPortalId = /^\d+$/.test(configuredHubspotPortalId) ? configuredHubspotPortalId : '';
+const hubspotTrackingHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hs-scripts\.com$/i.test((config.HUBSPOT_TRACKING_HOST || '').trim())
+  ? config.HUBSPOT_TRACKING_HOST.trim() : 'js.hs-scripts.com';
+// Tracking do HubSpot só em /produtores, para atribuir o form de produtores.
+const isProducerPage = /^\/produtores(\.html)?\/?$/.test(window.location.pathname);
+const hasTrackingIds = Boolean(analyticsId || tagManagerId || metaPixelId || (isProducerPage && hubspotPortalId));
 
 const panel = document.querySelector('[data-consent-panel]');
 const backdrop = document.querySelector('[data-consent-backdrop]');
@@ -178,7 +184,15 @@ function loadMetaPixel() {
   window.fbq('track', 'PageView');
 }
 
+function loadHubSpotTracking() {
+  if (!isProducerPage || !hubspotPortalId || window.__roleHubSpotLoaded) return;
+  window.__roleHubSpotLoaded = true;
+  injectScript('https://' + hubspotTrackingHost + '/' + encodeURIComponent(hubspotPortalId) + '.js', 'hubspot');
+}
+
 function activateTracking(consent) {
+  // HubSpot é medição de navegação: só no consentimento completo (all).
+  if (consent.mode === 'all') loadHubSpotTracking();
   if (consent.mode === 'necessary') return;
 
   if (tagManagerId) {
@@ -199,7 +213,7 @@ function updateConsent(mode) {
   closePanel();
   closePreferences({ returnFocus: false });
 
-  if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleMetaPixelLoaded)) {
+  if (changed && (window.__roleGa4Loaded || window.__roleGtmLoaded || window.__roleMetaPixelLoaded || window.__roleHubSpotLoaded)) {
     updateGoogleConsent(mode);
     window.location.reload();
     return;
