@@ -283,7 +283,7 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
       <div class="cta-row"><a class="button" href="${escapeHtml(isAvailable ? appUrl : '/events')}">${isAvailable ? 'Compre pelo app' : 'Explorar próximos eventos'} <span aria-hidden="true">→</span></a><a class="button button-secondary" href="https://wa.me/?text=${whatsappText}" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a></div>
       <h2>Sobre o evento</h2><p class="event-description">${escapeHtml(fullDescription)}</p><p class="fine-print">As informações e a disponibilidade dos ingressos são confirmadas pela casa de show.</p>
       ${venueMapUrl ? `<section class="venue-map" aria-labelledby="venue-map-title"><h2 id="venue-map-title">Mapa do local</h2><img src="${escapeHtml(venueMapUrl)}" alt="Mapa do local de ${escapeHtml(title)}" loading="lazy" decoding="async"></section>` : ''}
-    </div><aside class="side-card"><p class="eyebrow">Matchie · eventos e conexões</p><h2>Conheça quem também vai</h2><p>Dê match com pessoas que vão ao mesmo evento e comece a conversar antes da pista.</p><a href="/events">Explorar eventos <span aria-hidden="true">→</span></a></aside></section></main>
+    </div><aside class="side-card"><p class="eyebrow">Compre pelo App · participe do Matchie</p><h2>Conheça quem também vai</h2><p>Dê match com pessoas que vão ao mesmo evento e comece a conversar antes da pista.</p><a href="/events">Explorar eventos <span aria-hidden="true">→</span></a></aside></section></main>
     ${siteFooter()}`;
   const structuredData = eventStructuredData(event, { title, description: fullDescription, image, canonical, priceMinor });
   return pageShell({

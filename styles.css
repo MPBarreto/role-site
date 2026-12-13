@@ -220,6 +220,7 @@ body.consent-modal-open{overflow:hidden}
 
 @media(max-width:1100px){
   .experience-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:44px 36px}
+  .experience-card:last-child{grid-column:auto}
   .experience-grid::before{display:none}
   .experience-card{padding-top:0}
   .experience-card:nth-child(2) .experience-visual,.experience-card:nth-child(3) .experience-visual,.experience-card:nth-child(4) .experience-visual{margin-top:25px}
