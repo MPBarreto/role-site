@@ -111,7 +111,10 @@ function updatePreferenceControls(mode) {
 function openPreferences(trigger = document.activeElement) {
   if (!backdrop || !modal) return;
   modalTrigger = trigger instanceof HTMLElement ? trigger : null;
-  updatePreferenceControls(readConsent()?.mode || 'necessary');
+  // Sem escolha salva, o modal abre com as opções ativadas (decisão de
+  // Marcos, 2026-12-15); nada é gravado até Salvar escolhas/Aceitar tudo.
+  // Com escolha salva, o modal reflete exatamente o que foi escolhido.
+  updatePreferenceControls(readConsent()?.mode || 'all');
   backdrop.hidden = false;
   document.body.classList.add('consent-modal-open');
   modal.focus();
