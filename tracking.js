@@ -11,6 +11,8 @@ const tagManagerId = /^GTM-[A-Z0-9]+$/i.test(configuredTagManagerId) ? configure
 const metaPixelId = /^\d{5,20}$/.test(configuredMetaPixelId) ? configuredMetaPixelId : '';
 const configuredHubspotPortalId = (config.HUBSPOT_PORTAL_ID || '').trim();
 const hubspotPortalId = /^\d+$/.test(configuredHubspotPortalId) ? configuredHubspotPortalId : '';
+const configuredClarityProjectId = (config.CLARITY_PROJECT_ID || '').trim();
+const clarityProjectId = /^[a-z0-9]+$/i.test(configuredClarityProjectId) ? configuredClarityProjectId : '';
 const hubspotTrackingHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hs-scripts\.com$/i.test((config.HUBSPOT_TRACKING_HOST || '').trim())
   ? config.HUBSPOT_TRACKING_HOST.trim() : 'js.hs-scripts.com';
 // Decisão de Marcos (2026-12-13): em /produtores, o Meta Pixel roda mesmo sem
@@ -20,7 +22,7 @@ const hubspotTrackingHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hs-scripts\.com$/i.test
 // com o consentimento completo do banner (Navegação e anúncios).
 const isProducerPage = /^\/produtores(\.html)?\/?$/.test(window.location.pathname);
 const hasTrackingIds = Boolean(
-  analyticsId || tagManagerId || metaPixelId || (isProducerPage && hubspotPortalId)
+  analyticsId || tagManagerId || metaPixelId || clarityProjectId || (isProducerPage && hubspotPortalId)
 );
 
 const panel = document.querySelector('[data-consent-panel]');
@@ -197,6 +199,20 @@ function loadMetaPixel() {
   window.fbq('track', 'PageView');
 }
 
+function loadMicrosoftClarity() {
+  // Decisão de Marcos (2026-12-15): Clarity como cookie essencial, no site
+  // inteiro e independente do banner, para medir toda a navegação neste
+  // momento (rolagem, toques/cliques e tempo de tela). O mascaramento do
+  // projeto está em modo equilibrado: campos de formulário não são gravados.
+  if (!clarityProjectId || window.__roleClarityLoaded) return;
+
+  window.clarity = window.clarity || function clarity() {
+    (window.clarity.q = window.clarity.q || []).push(arguments);
+  };
+  window.__roleClarityLoaded = true;
+  injectScript('https://www.clarity.ms/tag/' + encodeURIComponent(clarityProjectId), 'microsoft-clarity');
+}
+
 function loadHubSpotTracking() {
   if (!isProducerPage || !hubspotPortalId || window.__roleHubSpotLoaded) return;
   window.__roleHubSpotLoaded = true;
@@ -306,6 +322,9 @@ function initializeTracking() {
   modal?.querySelector('[data-consent-save]')?.addEventListener('click', () => {
     updateConsent(selectedPreferenceMode());
   });
+
+  // Clarity essencial: carrega sempre, no site inteiro, sem esperar o banner.
+  loadMicrosoftClarity();
 
   // Pixel primeiro, sem esperar o banner, só em /produtores (decisão no topo).
   // Nas demais páginas ele espera o consentimento completo em activateTracking.

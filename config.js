@@ -13,7 +13,9 @@ const config = {
   // Portal ID público do HubSpot, usado só pelo tracking em /produtores.
   // O envio do lead usa HUBSPOT_PORTAL_ID/HUBSPOT_PRODUCER_FORM_ID no servidor.
   HUBSPOT_PORTAL_ID: import.meta.env.VITE_HUBSPOT_PORTAL_ID || '',
-  HUBSPOT_TRACKING_HOST: import.meta.env.VITE_HUBSPOT_TRACKING_HOST || 'js.hs-scripts.com'
+  HUBSPOT_TRACKING_HOST: import.meta.env.VITE_HUBSPOT_TRACKING_HOST || 'js.hs-scripts.com',
+  // Project ID público do Microsoft Clarity (mapa de calor do site).
+  CLARITY_PROJECT_ID: import.meta.env.VITE_CLARITY_PROJECT_ID || 'ztnipwmjjb'
 };
 
 export default config;
