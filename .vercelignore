@@ -1,0 +1,3 @@
+# Test files live next to handlers but must not become Vercel Functions
+# (Hobby plan caps a deployment at 12 functions; api/ has 11 handlers + 3 tests).
+api/*.test.js
