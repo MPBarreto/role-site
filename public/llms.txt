@@ -1,0 +1,21 @@
+# Matchie
+
+> Matchie (matchie.events) é uma plataforma brasileira de ingressos para shows, festas, bares e casas noturnas. Eventos são 18+. A compra acontece no app/site do Matchie; esta página indica como agentes de IA podem buscar eventos públicos e obter o link de cada evento.
+
+## Busca pública de eventos (JSON, sem login)
+
+- [API de eventos](https://matchie.events/api/public-events): GET com filtros `q`, `city`, `category`, `date` (AAAA-MM-DD) ou `from`/`to`, `limit` (máx. 50) e `offset`. Retorna `event_url` (página pública) e `checkout_url` (compra) de cada evento.
+- [OpenAPI](https://matchie.events/openapi.json): contrato completo da API pública.
+- Exemplo: https://matchie.events/api/public-events?city=Curitiba&category=concert
+
+Categorias válidas: party, concert, club, bar, rooftop, samba_pagode, sertanejo, electronic, comedy.
+
+`lowest_price_minor` é o menor preço de ingresso listado, em centavos. O total final, com taxas, é confirmado no checkout. Disponibilidade consultada não é reserva de ingresso.
+
+## Páginas
+
+- [Eventos](https://matchie.events/events): listagem pública com busca por texto, cidade, data e categoria.
+- [Para produtores](https://matchie.events/produtores): venda de ingressos para bares, casas noturnas e produtores.
+- [Reembolsos e transferências](https://matchie.events/reembolsos)
+- [Termos de uso](https://matchie.events/terms)
+- [Privacidade](https://matchie.events/privacy)

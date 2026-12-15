@@ -1,0 +1,73 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Matchie — Busca pública de eventos",
+    "version": "1.0.0",
+    "description": "Busca pública, somente leitura e sem login, de eventos à venda no Matchie. Retorna o link público (event_url) e o link de compra (checkout_url) de cada evento. lowest_price_minor é o menor preço de ingresso listado, em centavos; o total final, com taxas, é confirmado no checkout. Disponibilidade consultada não é reserva."
+  },
+  "servers": [{ "url": "https://matchie.events" }],
+  "paths": {
+    "/api/public-events": {
+      "get": {
+        "operationId": "searchPublicEvents",
+        "summary": "Buscar eventos públicos do Matchie",
+        "parameters": [
+          { "name": "q", "in": "query", "description": "Texto livre: evento, artista ou casa.", "schema": { "type": "string", "maxLength": 120 } },
+          { "name": "city", "in": "query", "description": "Cidade do evento, ex.: Curitiba.", "schema": { "type": "string", "maxLength": 120 } },
+          { "name": "category", "in": "query", "schema": { "type": "string", "enum": ["party", "concert", "club", "bar", "rooftop", "samba_pagode", "sertanejo", "electronic", "comedy"] } },
+          { "name": "date", "in": "query", "description": "Dia do evento (AAAA-MM-DD, fuso America/Sao_Paulo). Não combine com from/to.", "schema": { "type": "string", "format": "date" } },
+          { "name": "from", "in": "query", "description": "Início do intervalo (AAAA-MM-DD).", "schema": { "type": "string", "format": "date" } },
+          { "name": "to", "in": "query", "description": "Fim do intervalo (AAAA-MM-DD), máximo de 366 dias.", "schema": { "type": "string", "format": "date" } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 50, "default": 20 } },
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "maximum": 10000, "default": 0 } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eventos encontrados.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "events": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": { "type": "string", "format": "uuid" },
+                          "title": { "type": "string", "nullable": true },
+                          "category": { "type": "string", "nullable": true },
+                          "description": { "type": "string", "nullable": true },
+                          "city": { "type": "string", "nullable": true },
+                          "venue_name": { "type": "string", "nullable": true },
+                          "venue_address": { "type": "string", "nullable": true },
+                          "starts_at": { "type": "string", "format": "date-time", "nullable": true },
+                          "ends_at": { "type": "string", "format": "date-time", "nullable": true },
+                          "timezone": { "type": "string" },
+                          "currency": { "type": "string" },
+                          "lowest_price_minor": { "type": "integer", "nullable": true, "description": "Menor preço de ingresso listado, em centavos." },
+                          "cover_url": { "type": "string", "format": "uri", "nullable": true },
+                          "event_url": { "type": "string", "format": "uri" },
+                          "checkout_url": { "type": "string", "format": "uri" }
+                        }
+                      }
+                    },
+                    "total": { "type": "integer" },
+                    "limit": { "type": "integer" },
+                    "offset": { "type": "integer" },
+                    "next_offset": { "type": "integer", "nullable": true },
+                    "retrieved_at": { "type": "string", "format": "date-time" },
+                    "note": { "type": "string" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Parâmetro inválido ou não suportado." },
+          "429": { "description": "Muitas consultas. Respeite o cabeçalho Retry-After." },
+          "502": { "description": "Busca temporariamente indisponível." }
+        }
+      }
+    }
+  }
+}

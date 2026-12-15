@@ -196,6 +196,7 @@ async function invokeRpc(supabaseUrl, publishableKey, name, payload) {
       Accept: 'application/json',
     },
     body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(2500),
   });
   if (!response.ok) throw new Error(`supabase_rpc_${response.status}`);
   return response.json();

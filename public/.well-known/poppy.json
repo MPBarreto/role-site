@@ -1,0 +1,15 @@
+{
+  "protocol_version": "1.0",
+  "organization": {
+    "name": "Matchie",
+    "domain": "matchie.events"
+  },
+  "web": {},
+  "apis": [
+    {
+      "type": "openapi",
+      "url": "https://matchie.events/openapi.json",
+      "description": "Busca pública de eventos do Matchie (sem login): encontre shows, festas e eventos por cidade, categoria e data e obtenha o link público e o link de compra de cada evento."
+    }
+  ]
+}

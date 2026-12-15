@@ -15,7 +15,8 @@ async function callRpc(baseUrl, key, functionName, body) {
   const response = await fetch(`${baseUrl}/rest/v1/rpc/${functionName}`, {
     method: 'POST',
     headers: jsonHeaders(key),
-    body: JSON.stringify(body)
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(2500)
   });
   if (!response.ok) throw new Error(`rpc_${functionName}_${response.status}`);
   return response.json();
