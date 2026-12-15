@@ -1,8 +1,29 @@
 User-agent: OAI-SearchBot
+Allow: /api/public-events
+Allow: /openapi.json
+Allow: /llms.txt
+Allow: /
+Disallow: /api/
+
+User-agent: Claude-SearchBot
+Allow: /api/public-events
+Allow: /openapi.json
+Allow: /llms.txt
+Allow: /
+Disallow: /api/
+
+User-agent: PerplexityBot
+Allow: /api/public-events
+Allow: /openapi.json
+Allow: /llms.txt
 Allow: /
 Disallow: /api/
 
 User-agent: *
+Allow: /api/public-events
+Allow: /openapi.json
+Allow: /llms.txt
 Allow: /
 Disallow: /api/
+
 Sitemap: https://matchie.events/sitemap.xml

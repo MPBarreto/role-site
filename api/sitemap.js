@@ -54,6 +54,7 @@ async function searchDirectory(supabaseUrl, publishableKey, offset, limit = PAGE
       Accept: 'application/json',
     },
     body: JSON.stringify({ p_search: null, p_limit: limit, p_offset: offset }),
+    signal: AbortSignal.timeout(2500),
   });
   if (!response.ok) throw new Error(`supabase_rpc_${response.status}`);
   const rows = await response.json();
