@@ -24,7 +24,15 @@ Abra o endereço mostrado pelo Vite, normalmente `http://localhost:5173`.
 
 Para gerar a versão de produção, use `npm run build`; os arquivos ficam em `dist/`. `npm run preview` abre essa versão localmente.
 
-As rotas `/api/*` continuam como Vercel Functions. O servidor do Vite não executa essas funções: para validar eventos reais e o contato do WhatsApp localmente, use `vercel dev` com as variáveis do servidor configuradas.
+O Vite executa localmente as rotas de catálogo, detalhe, cotação, cadastro, login e checkout. Configure as credenciais públicas do projeto Supabase de staging e a chave pública Stripe de teste no `.env.local`:
+
+```env
+VITE_PUBLIC_SUPABASE_URL=https://seu-projeto.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sua-chave-publishable
+VITE_STRIPE_PUBLISHABLE_KEY=pk_test_...
+```
+
+Esses nomes são aceitos localmente e nas funções. O site nunca recebe chaves secretas do Supabase ou da Stripe; o checkout web local/Preview só inicia com uma Stripe publishable key `pk_test_`. Cadastre os domínios locais e publicados como Redirect URLs no Supabase Auth para recuperação de senha. As demais rotas `/api/*` continuam como Vercel Functions. Para validar localmente endpoints como contato e WhatsApp, use `vercel dev` com as variáveis de desenvolvimento configuradas.
 
 ## Configuração das lojas
 
@@ -67,7 +75,12 @@ A rota `/api/events` consulta as RPCs públicas `search_public_event_directory` 
 ### Páginas públicas de eventos e indexação
 
 - `/events` lista os eventos publicados e futuros com HTML renderizado no servidor; `/eventos` redireciona para a rota canônica.
-- `/events/{public_share_code}/{slug}` serve a página pública de cada evento, com canonical, Open Graph e dados estruturados `Event`. O preço e a oferta estruturada aparecem quando há ingresso disponível.
+- `/events/{public_share_code}/{slug}` serve a página pública de cada evento, com canonical, Open Graph e dados estruturados `Event`. A página mostra lotes, disponibilidade, quantidade e total consultado pela RPC pública `quote_event_order`.
+- A home e a página `/events/:shareCode/:slug` abrem login/cadastro em um modal de até 430 px. Entrar, criar conta e validar o OTP acontecem sem mudar a URL da página atual. Ao iniciar uma compra, a seleção é preservada; depois da autenticação, o usuário segue para `/checkout`, que identifica a sessão e pede os dados do titular somente se faltarem. O checkout usa o Supabase Auth no site e chama a Edge Function canônica `event-checkout` para validar, reservar e criar o PaymentIntent direto na conta Stripe Connect do produtor.
+- O site não cria pedidos, reservas, taxas ou pagamentos paralelos. A confirmação consulta `get_my_event_order`; a emissão e o acesso aos QR codes usam `get_my_event_tickets` e `issue_member_event_ticket_qr`, as mesmas RPCs do app.
+- `/checkout/return` exibe estados pendentes, recusados, cancelados ou expirados e só mostra compra confirmada após o backend indicar pagamento aprovado e pelo menos um ingresso válido. `/tickets` permite acessar os ingressos e QR codes pelo navegador; instalar o aplicativo é opcional.
+- O checkout web local e Preview aceita apenas Stripe test mode. Não publique este fluxo em produção sem autorização e sem revisar a ativação de pagamentos live.
+- `/api/event-quote` aceita somente requisições same-origin, valida o carrinho e devolve um orçamento indicativo sem dados de vendedor ou pagamento. O backend recalcula os valores no checkout.
 - `/sitemap.xml` gera um índice com as páginas fixas e lotes de URLs de eventos publicados e futuros. O `robots.txt` aponta para esse sitemap e permite o acesso do OAI-SearchBot às páginas públicas.
 - As funções usam apenas `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` (ou os equivalentes `EXPO_PUBLIC_*`) e as RPCs públicas. Não configure a chave `service_role` no site.
 - As RPCs `get_public_event_share_page` e `search_public_event_share_directory` precisam estar implantadas no projeto Supabase selecionado. O site usa temporariamente Role-Staging; antes de trocar para Role-Producao, aplique as migrações públicas de compartilhamento e diretório de eventos nesse projeto.

@@ -8,8 +8,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "node --check vite.config.js && node --check config.js && node --check app.js && node --check tracking.js && node --check produtores-form.js && node --check api/events.js && node --check api/event-share.js && node --check api/sitemap.js && node --check api/contact.js && node --check api/contact-token.js && node --check api/producer-lead.js",
-    "test:event-link": "node --test api/event-share.test.js",
+    "check": "node --check vite.config.js && node --check config.js && node --check app.js && node --check tracking.js && node --check produtores-form.js && node --check account.js && node --check account-utils.js && node --check phone-utils.js && node --check checkout.js && node --check checkout-utils.js && node --check api/events.js && node --check api/event-share.js && node --check api/event-quote.js && node --check api/event-checkout.js && node --check api/complete-saved-profile.js && node --check api/public-checkout-config.js && node --check api/supabase-public-config.js && node --check public/event-ticket-checkout.js && node --check api/sitemap.js && node --check api/contact.js && node --check api/contact-token.js && node --check api/producer-lead.js",
+    "test:event-link": "node --test api/event-share.test.js api/supabase-public-config.test.js",
+    "test:event-checkout": "node --test api/event-quote.test.js api/event-checkout.test.js api/complete-saved-profile.test.js api/public-checkout-config.test.js public/event-ticket-checkout.test.js checkout-utils.test.js account-utils.test.js phone-utils.test.js",
     "test:producer-lead": "node --test api/producer-lead.test.js"
   },
   "engines": {
@@ -19,6 +20,10 @@
     "vite": "^8.3.4"
   },
   "dependencies": {
-    "@phosphor-icons/web": "^2.1.2"
+    "@phosphor-icons/web": "^2.1.2",
+    "@stripe/stripe-js": "10.0.0",
+    "@supabase/supabase-js": "2.117.3",
+    "libphonenumber-js": "1.13.15",
+    "qrcode": "1.5.4"
   }
 }

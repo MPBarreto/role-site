@@ -6,6 +6,7 @@
   <title>Matchie — Eventos, ingressos e conexões</title>
   <meta name="description" content="Descubra eventos, compre seu ingresso e conecte-se com quem vai na mesma vibe: paquerar, fazer amigos ou curtir com a galera. Tudo no Matchie." />
   <meta name="theme-color" content="#09070D" />
+  <link rel="stylesheet" href="/account-modal.css" data-matchie-account-modal-styles />
   <link rel="canonical" href="https://matchie.events/" />
   <meta property="og:title" content="Matchie — Eventos, ingressos e conexões" />
   <meta property="og:description" content="Descubra eventos, compre seu ingresso e conecte-se com quem vai na mesma vibe: paquerar, fazer amigos ou curtir com a galera." />
@@ -52,7 +53,7 @@
   <link rel="preload" as="image" href="/assets/generated/matchie-connections-hero.webp" fetchpriority="high" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body data-account-modal-context="home">
   <a class="skip-link" href="#main">Ir para o conteúdo</a>
 
   <header class="site-header" data-header>
@@ -69,7 +70,7 @@
       </nav>
       <div class="nav-actions">
         <a class="btn btn-ghost btn-small" href="https://host.matchie.events/host/login">Cadastrar meu evento</a>
-        <a class="btn btn-primary btn-small" href="#app">Baixe o app</a>
+        <a class="btn btn-primary btn-small" href="/signin" data-open-account-modal>Entrar</a>
       </div>
       <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" data-menu-toggle>
         Menu
@@ -81,6 +82,7 @@
       <a href="#seguranca">Segurança</a>
       <a href="/tutorial">Tutorial</a>
       <a href="/produtores">Para produtores</a>
+      <a href="/signin" data-open-account-modal>Entrar</a>
       <a href="#app">Baixe o app</a>
     </div>
   </header>
@@ -405,6 +407,7 @@
   <div class="toast" role="status" aria-live="polite" data-toast></div>
 
   <script src="/event-sharing.js" defer></script>
+  <script type="module" src="/account-modal.js"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

@@ -1,0 +1,4 @@
+.account-modal .account-main{width:100%;min-height:100%;display:block;padding:12px}
+.account-modal .account-card{padding:20px 16px;border-radius:18px}
+.account-modal .account-fields{grid-template-columns:minmax(0,1fr)}
+.account-modal .account-field.wide{grid-column:auto}

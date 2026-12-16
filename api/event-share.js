@@ -1,7 +1,8 @@
+import { getPublicSupabaseConfig } from './supabase-public-config.js';
+
 const EVENT_COVER_BUCKET = 'role-event-covers';
 const PUBLIC_CODE_PATTERN = /^[0-9a-f]{16}$/;
 const EVENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DEFAULT_APP_ORIGIN = 'https://app.matchie.events';
 const EVENT_CATEGORIES = [
   ['party', 'Festa'],
   ['concert', 'Show'],
@@ -22,8 +23,7 @@ export default async function eventShareHandler(req, res) {
     return res.status(405).send('Método não permitido.');
   }
 
-  const supabaseUrl = (process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const { supabaseUrl, publishableKey } = getPublicSupabaseConfig();
   if (!supabaseUrl || !publishableKey) {
     return sendPage(res, 503, errorPage('Estamos preparando esta página', 'Tente novamente em instantes.'), 'no-store');
   }
@@ -54,7 +54,7 @@ export default async function eventShareHandler(req, res) {
     if (!event) {
       return sendPage(res, 404, errorPage('Evento não encontrado', 'Este evento não está disponível para acesso público.'), 'public, max-age=0, s-maxage=60');
     }
-    const [priceMinor, detailRows] = await Promise.all([
+    const [priceMinor, detailRows, ticketRows] = await Promise.all([
       findLowestPrice(supabaseUrl, publishableKey, event).catch(() => null),
       invokeRpc(supabaseUrl, publishableKey, 'get_public_event_detail', {
         p_event_id: event.event_id,
@@ -62,11 +62,27 @@ export default async function eventShareHandler(req, res) {
         console.error('event share venue map lookup failed', error instanceof Error ? error.message : 'unknown');
         return [];
       }),
+      event.status === 'published'
+        ? invokeRpc(supabaseUrl, publishableKey, 'get_public_event_ticket_catalog', {
+          p_event_id: event.event_id,
+        }).catch((error) => {
+          console.error('event share ticket catalog lookup failed', error instanceof Error ? error.message : 'unknown');
+          return [];
+        })
+        : Promise.resolve([]),
     ]);
     const detail = Array.isArray(detailRows) ? detailRows[0] : detailRows;
     const venueMapUrl = coverUrl(supabaseUrl, detail?.venue_map_image_path);
-    const html = eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMapUrl });
-    return sendPage(res, 200, html, 'public, max-age=0, s-maxage=300, stale-while-revalidate=900');
+    const ticketTypes = Array.isArray(ticketRows) ? ticketRows : [];
+    const html = eventPage(event, {
+      origin,
+      supabaseUrl,
+      shareCode,
+      priceMinor,
+      venueMapUrl,
+      ticketTypes,
+    });
+    return sendPage(res, 200, html, 'public, max-age=0, s-maxage=30, stale-while-revalidate=60');
   } catch (error) {
     console.error('event share page failed', error instanceof Error ? error.name : 'unknown');
     return sendPage(res, 503, errorPage('Não foi possível carregar o evento', 'Tente novamente em instantes.'), 'no-store');
@@ -191,7 +207,6 @@ async function invokeRpc(supabaseUrl, publishableKey, name, payload) {
     method: 'POST',
     headers: {
       apikey: publishableKey,
-      Authorization: `Bearer ${publishableKey}`,
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
@@ -236,7 +251,7 @@ function directoryPage(rows, { origin, search, city, date, category, offset, sup
     description: 'Veja quem vai ao mesmo evento, dê match e comece a conversa antes da pista.',
     image: fallbackCover(origin),
     canonical,
-    body: `<header class="masthead"><a class="brand" href="/" aria-label="Matchie, página inicial"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a><a class="top-link" href="/#app">Baixar o app <span aria-hidden="true">↗</span></a></header>
+    body: `<header class="masthead"><a class="brand" href="/" aria-label="Matchie, página inicial"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a><a class="top-link" href="/signin">Entrar <span aria-hidden="true">→</span></a></header>
       <main class="directory-main"><section class="intro"><p class="eyebrow">DESCUBRA SEU PRÓXIMO EVENTO</p><h1>Garanta seu ingresso e o<em> próximo match.</em></h1><p class="lead">Veja quem vai ao mesmo evento, dê match e comece a conversa antes da festa.</p>
       <form class="search" action="/events" method="get"><div class="search-row"><label class="sr-only" for="event-search">Buscar evento, cidade ou casa de show</label><input id="event-search" name="q" value="${escapeHtml(search)}" placeholder="Evento, cidade ou casa de show"><button class="filter-toggle" id="event-filters-toggle" type="button" data-active-count="${activeFilterCount}" aria-label="${filterToggleLabel}" aria-expanded="${filtersOpen}" aria-controls="event-filters" title="Filtrar eventos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"></path><circle cx="15" cy="7" r="2"></circle><circle cx="9" cy="17" r="2"></circle></svg>${activeFilterCount ? `<span class="filter-active-count" aria-hidden="true">${activeFilterCount}</span>` : ''}</button><button class="search-submit" type="submit">Buscar</button></div>
         <div class="filter-panel" id="event-filters"${filtersOpen ? '' : ' hidden'}><label for="event-city">Cidade<input id="event-city" name="city" value="${escapeHtml(city)}" placeholder="Ex.: Curitiba" autocomplete="address-level2"></label><label for="event-date">Data do evento<input id="event-date" name="date" type="date" value="${escapeHtml(date)}"></label><label for="event-category">Categoria<select id="event-category" name="category"><option value="">Todas as categorias</option>${categoryOptions}</select></label><a class="filter-clear" href="/events">Limpar filtros</a></div>
@@ -255,7 +270,7 @@ function directoryHref({ search, city, date, category, offset }) {
   return `/events?${params.toString()}`;
 }
 
-function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMapUrl = '' }) {
+function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMapUrl = '', ticketTypes = [] }) {
   const title = String(event.title || 'Evento no Matchie');
   const canonical = shareUrl(origin, shareCode, title);
   const image = coverUrl(supabaseUrl, event.cover_image_path) || fallbackCover(origin);
@@ -265,25 +280,25 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
   const mapUrl = location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}` : '';
   const startsAt = formatEventDate(event.starts_at, event.event_timezone);
   const endsAt = event.ends_at ? formatEventDate(event.ends_at, event.event_timezone) : '';
-  const price = priceMinor === null || priceMinor === undefined ? '' : formatMoney(priceMinor, event.currency);
-  const appUrl = buildEventAppUrl(event.event_id, process.env.EVENT_APP_ORIGIN || DEFAULT_APP_ORIGIN);
-  const isAvailable = event.status === 'published' && Boolean(appUrl);
+  const isAvailable = event.status === 'published';
   const whatsappText = encodeURIComponent(`${title}\n${location}\n${startsAt}\n${canonical}`);
   const state = event.status === 'cancelled'
     ? '<p class="status status-cancelled">Este evento foi cancelado.</p>'
     : event.status === 'completed'
       ? '<p class="status">Este rolê já aconteceu. Confira outros eventos.</p>'
       : '';
-  const body = `<header class="masthead masthead-overlay"><a class="brand" href="/" aria-label="Matchie"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a><div class="masthead-actions">${eventShareButton(canonical, title)}<a class="top-link" href="/events">Todos os eventos <span aria-hidden="true">→</span></a></div></header>
+  const body = `<header class="masthead masthead-overlay"><a class="brand" href="/" aria-label="Matchie"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a><div class="masthead-actions">${eventShareButton(canonical, title)}<a class="top-link" href="/signin" data-open-account-modal>Entrar <span aria-hidden="true">→</span></a><a class="top-link" href="/events">Todos os eventos <span aria-hidden="true">↗</span></a></div></header>
     <main class="event-main"><article class="event-hero"><img class="hero-image" src="${escapeHtml(image)}" alt="Capa de ${escapeHtml(title)}"><div class="hero-shade"></div>
-    </article><section class="event-details" aria-labelledby="event-title"><header class="event-intro"><p class="eyebrow">${escapeHtml(event.category || 'EVENTO')} · ${escapeHtml(event.city || '')}</p><h1 id="event-title">${escapeHtml(title)}</h1></header><div class="details-copy">${state}
+    </article><section class="event-details" aria-labelledby="event-title"><header class="event-intro"><p class="eyebrow">${escapeHtml(event.category || 'EVENTO')} · ${escapeHtml(event.city || '')}</p><h1 id="event-title">${escapeHtml(title)}</h1></header><aside class="event-purchase-column" aria-label="Compra de ingressos">
+      ${renderTicketCheckout(event, ticketTypes, { enabled: isAvailable })}
+      <div class="side-card"><p class="eyebrow">Compra segura no navegador</p><h2>Conheça quem também vai</h2><p>Escolha seus ingressos aqui. Você conclui a compra no checkout web seguro do Matchie e pode voltar para compartilhar o evento.</p><a href="#tickets">Escolher ingresso <span aria-hidden="true">→</span></a></div>
+    </aside><div class="details-copy">${state}
       <div class="detail-line"><span class="detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M16 3v4M8 3v4M3 11h18"></path></svg></span><div><strong>${escapeHtml(startsAt)}</strong>${endsAt ? `<span>Até ${escapeHtml(endsAt)}</span>` : ''}</div></div>
       <div class="detail-line"><span class="detail-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg></span><div><strong>${escapeHtml(event.venue_name || '')}</strong><span>${escapeHtml([event.venue_address, event.city].filter(Boolean).join(' · '))}</span>${mapUrl ? `<a class="map-link" href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer">Ver no mapa ↗</a>` : ''}</div></div>
-      ${price ? `<div class="detail-line"><span class="detail-icon" aria-hidden="true">R$</span><div><strong>Ingressos a partir de ${escapeHtml(price)}</strong><span>Consulte a disponibilidade no app Matchie.</span></div></div>` : ''}
-      <div class="cta-row"><a class="button" href="${escapeHtml(isAvailable ? appUrl : '/events')}">${isAvailable ? 'Compre pelo app' : 'Explorar próximos eventos'} <span aria-hidden="true">→</span></a><a class="button button-secondary" href="https://wa.me/?text=${whatsappText}" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a></div>
+      <div class="cta-row"><a class="button button-secondary" href="https://wa.me/?text=${whatsappText}" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a></div>
       <h2>Sobre o evento</h2><p class="event-description">${escapeHtml(fullDescription)}</p><p class="fine-print">As informações e a disponibilidade dos ingressos são confirmadas pela casa de show.</p>
       ${venueMapUrl ? `<section class="venue-map" aria-labelledby="venue-map-title"><h2 id="venue-map-title">Mapa do local</h2><img src="${escapeHtml(venueMapUrl)}" alt="Mapa do local de ${escapeHtml(title)}" loading="lazy" decoding="async"></section>` : ''}
-    </div><aside class="side-card"><p class="eyebrow">Compre pelo App · participe do Matchie</p><h2>Conheça quem também vai</h2><p>Dê match com pessoas que vão ao mesmo evento e comece a conversar antes da pista.</p><a href="/events">Explorar eventos <span aria-hidden="true">→</span></a></aside></section></main>
+    </div></section></main>
     ${siteFooter()}`;
   const structuredData = eventStructuredData(event, { title, description: fullDescription, image, canonical, priceMinor });
   return pageShell({
@@ -294,25 +309,65 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
     body,
     structuredData,
     robots: event.status === 'completed' ? 'noindex,follow' : 'index,follow',
+    accountModalContext: 'event',
+    scripts: '<script type="module" src="/account-modal.js"></script><script type="module" src="/event-ticket-checkout.js"></script>',
   });
 }
 
-export function buildEventAppUrl(eventId, configuredOrigin = DEFAULT_APP_ORIGIN) {
-  if (typeof eventId !== 'string' || !EVENT_ID_PATTERN.test(eventId)) return null;
-
-  let appOrigin = DEFAULT_APP_ORIGIN;
-  try {
-    const parsed = new URL(configuredOrigin);
-    const localDevelopment = parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1';
-    if ((parsed.protocol === 'https:' || localDevelopment && parsed.protocol === 'http:')
-        && !parsed.username && !parsed.password && parsed.pathname === '/' && !parsed.search && !parsed.hash) {
-      appOrigin = parsed.origin;
-    }
-  } catch {
-    // A bad deployment setting should still send buyers to the canonical app domain.
-  }
-
-  return `${appOrigin}/events/${encodeURIComponent(eventId)}?ingressos`;
+function renderTicketCheckout(event, ticketTypes, { enabled }) {
+  const currency = /^[A-Z]{3}$/.test(String(event.currency || '')) ? event.currency : 'BRL';
+  const eligibleTickets = ticketTypes
+    .filter((ticket) => typeof ticket?.id === 'string' && EVENT_ID_PATTERN.test(ticket.id))
+    .map((ticket) => ({
+      id: ticket.id,
+      name: String(ticket.name || 'Ingresso'),
+      description: String(ticket.description || ''),
+      priceMinor: Number(ticket.price_minor),
+      availability: ticket.availability === 'sold_out' ? 'sold_out' : ticket.availability === 'low' ? 'low' : 'available',
+      ticketState: ['available', 'low', 'sold_out', 'reserved'].includes(ticket.ticket_state)
+        ? ticket.ticket_state
+        : ticket.availability === 'sold_out' ? 'sold_out' : ticket.availability === 'low' ? 'low' : 'available',
+      maxPerCheckout: Math.max(1, Math.min(10, Math.floor(Number(ticket.max_per_checkout) || 10))),
+      purchaseMultiple: Math.max(1, Math.floor(Number(ticket.purchase_multiple) || 1)),
+      salesEndAt: typeof ticket.sales_end_at === 'string' ? ticket.sales_end_at : '',
+    }))
+    .filter((ticket) => Number.isSafeInteger(ticket.priceMinor) && ticket.priceMinor >= 0);
+  const options = eligibleTickets.map((ticket) => {
+    const soldOut = ticket.ticketState === 'sold_out';
+    const reserved = ticket.ticketState === 'reserved';
+    const selectable = !soldOut && !reserved;
+    const status = soldOut ? 'Esgotado' : reserved ? 'Reservado' : ticket.ticketState === 'low' ? 'Últimas unidades' : 'Disponível';
+    const salesEnd = ticket.salesEndAt ? formatEventDate(ticket.salesEndAt, event.event_timezone) : '';
+    const addLabel = ticket.purchaseMultiple === 1 ? 'Adicionar um ingresso' : `Adicionar ${ticket.purchaseMultiple} ingressos`;
+    const removeLabel = ticket.purchaseMultiple === 1 ? 'Remover um ingresso' : `Remover ${ticket.purchaseMultiple} ingressos`;
+    return `<article class="ticket-option${soldOut ? ' ticket-option-sold-out' : reserved ? ' ticket-option-reserved' : ''}" data-ticket-option data-ticket-id="${escapeHtml(ticket.id)}" data-price-minor="${ticket.priceMinor}" data-max-per-checkout="${ticket.maxPerCheckout}" data-purchase-multiple="${ticket.purchaseMultiple}" data-availability="${ticket.availability}" data-ticket-state="${ticket.ticketState}">
+      <div class="ticket-option-copy"><div class="ticket-option-heading"><h3>${escapeHtml(ticket.name)}</h3><span class="ticket-availability${soldOut ? ' is-sold-out' : reserved ? ' is-reserved' : ''}">${status}</span></div>
+        <p>${escapeHtml(ticket.description || 'Ingresso individual')}</p>${reserved ? '<small>Outra compra está finalizando. Tente novamente em instantes.</small>' : ''}${ticket.purchaseMultiple > 1 ? `<small>Disponível em grupos de ${ticket.purchaseMultiple}</small>` : ''}${salesEnd ? `<small>Vendas até ${escapeHtml(salesEnd)}</small>` : ''}</div>
+      <div class="ticket-option-price">${escapeHtml(formatMoney(ticket.priceMinor, currency))}<span>por ingresso</span></div>
+      <div class="quantity-control" aria-label="Quantidade de ${escapeHtml(ticket.name)}"><button type="button" data-quantity-minus aria-label="${removeLabel} ${escapeHtml(ticket.name)}" disabled>−</button><output data-quantity aria-live="polite">0</output><button type="button" data-quantity-plus aria-label="${addLabel} ${escapeHtml(ticket.name)}"${!selectable || ticket.purchaseMultiple > ticket.maxPerCheckout || ticket.purchaseMultiple > 10 ? ' disabled' : ''}>+</button></div>
+    </article>`;
+  }).join('');
+  const hasTicketsForSale = eligibleTickets.some((ticket) => ticket.ticketState !== 'sold_out' && ticket.ticketState !== 'reserved');
+  const allTicketsReserved = eligibleTickets.length > 0 && eligibleTickets.every((ticket) => ticket.ticketState === 'reserved');
+  const hasReservedTickets = eligibleTickets.some((ticket) => ticket.ticketState === 'reserved');
+  const emptyCopy = enabled
+    ? 'Os ingressos não estão disponíveis no momento. Volte em breve para conferir novas opções.'
+    : 'A compra deste evento não está disponível no momento.';
+  return `<section class="ticket-checkout" id="tickets" data-ticket-checkout data-event-id="${escapeHtml(String(event.event_id || ''))}" data-currency="${escapeHtml(currency)}">
+    <header class="ticket-checkout-header"><div><p class="eyebrow">INGRESSOS</p><h2 id="ticket-checkout-title">Garanta seu lugar</h2></div><span>Compra pelo navegador</span></header>
+    ${enabled && eligibleTickets.length ? `<div class="ticket-options">${options}</div>
+    ${hasTicketsForSale ? `
+    <div class="ticket-total" aria-live="polite"><div><span>Subtotal</span><strong data-ticket-subtotal>—</strong></div><div><span>Taxa de serviço</span><strong data-ticket-fee>—</strong></div><div class="ticket-grand-total"><span>Total</span><strong data-ticket-total>Selecione ingressos</strong></div></div>
+    <p class="ticket-quote-note">O total é calculado pelo Matchie e validado novamente antes da reserva.</p>
+    <p class="ticket-checkout-status" data-ticket-status role="status" aria-live="polite"></p>
+    <a class="button ticket-checkout-button" data-ticket-checkout-link href="/checkout">Continuar no checkout seguro <span aria-hidden="true">→</span></a>`
+      : `<p class="ticket-empty">${allTicketsReserved
+        ? 'Os ingressos estão temporariamente reservados para outras compras. Tente novamente em alguns minutos.'
+        : hasReservedTickets
+          ? 'Alguns ingressos estão esgotados e outros foram reservados temporariamente. Tente novamente em alguns minutos.'
+          : 'Todos os ingressos deste evento estão esgotados.'}</p>`}`
+      : `<p class="ticket-empty">${emptyCopy}</p>`}
+  </section>`;
 }
 
 function siteFooter() {
@@ -409,15 +464,17 @@ function formatMoney(minor, currency) {
   }
 }
 
-function pageShell({ title, description, image, canonical, body, structuredData = null, robots = 'index,follow' }) {
+function pageShell({ title, description, image, canonical, body, structuredData = null, robots = 'index,follow', accountModalContext = '', scripts = '' }) {
   const jsonLd = structuredData
     ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, '\\u003c')}</script>`
     : '';
+  const accountModalStyles = accountModalContext ? '<link rel="stylesheet" href="/account-modal.css" data-matchie-account-modal-styles>' : '';
+  const accountModalContextAttribute = accountModalContext ? ` data-account-modal-context="${escapeHtml(accountModalContext)}"` : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="robots" content="${escapeHtml(robots)}"><link rel="canonical" href="${escapeHtml(canonical)}">
     <meta property="og:type" content="website"><meta property="og:site_name" content="Matchie"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(canonical)}"><meta property="og:image" content="${escapeHtml(image)}"><meta property="og:image:alt" content="${escapeHtml(title)}">
     <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(image)}">
-    <meta name="theme-color" content="#09070d"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">${jsonLd}<style>${styles}</style></head><body><div class="site">${body}</div><div class="share-toast" data-share-toast role="status" aria-live="polite"></div><script src="/event-sharing.js" defer></script></body></html>`;
+    <meta name="theme-color" content="#09070d"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">${accountModalStyles}${jsonLd}<style>${styles}</style></head><body${accountModalContextAttribute}><div class="site">${body}</div><div class="share-toast" data-share-toast role="status" aria-live="polite"></div><script src="/event-sharing.js" defer></script>${scripts}</body></html>`;
 }
 
 function eventShareButton(url, title) {
@@ -556,10 +613,50 @@ const styles = `
 
   .hero-image{object-position:center top}
   .hero-shade{background:linear-gradient(180deg,rgba(9,7,13,.42) 0%,rgba(9,7,13,.12) 28%,rgba(9,7,13,.04) 54%,rgba(9,7,13,.42) 78%,#09070d 100%),linear-gradient(90deg,rgba(9,7,13,.2),transparent 76%)}
-  .event-details{position:relative;z-index:2;margin:0 20px;padding:36px 28px 38px;border:0;border-radius:0;background:transparent;box-shadow:none;row-gap:28px}
+  .event-details{position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(500px,1fr);column-gap:48px;row-gap:28px;margin:0;padding:36px 0 38px;border:0;border-radius:0;background:transparent;box-shadow:none}
   .event-intro{grid-column:1/-1;padding:0;border:0}
   .event-intro .eyebrow{margin:0 0 10px}
   .event-intro h1{max-width:1000px;margin:0;font-size:clamp(38px,6vw,68px);line-height:1.02;letter-spacing:-.06em;text-wrap:balance}
-  @media(max-width:760px){.event-details{grid-template-columns:minmax(0,1fr);gap:22px;margin:0 14px;padding:28px 18px 26px}.event-intro .eyebrow{font-size:10px}.event-intro h1{font-size:clamp(34px,8vw,48px)}}
+  .details-copy{grid-column:1;grid-row:2;max-width:700px}
+  .event-purchase-column{grid-column:2;grid-row:2;display:grid;align-content:start;gap:18px;min-width:0}
+  @media(max-width:1040px){.event-details{grid-template-columns:minmax(0,1fr);gap:22px;margin:0 14px;padding:28px 18px 26px}.event-intro,.details-copy,.event-purchase-column{grid-column:1;grid-row:auto}.event-intro .eyebrow{font-size:10px}.event-intro h1{font-size:clamp(34px,8vw,48px)}}
+
+  .ticket-checkout{width:430px;max-width:100%;justify-self:end;margin:0;padding:24px;border:1px solid rgba(255,255,255,.13);border-radius:24px;background:linear-gradient(145deg,rgba(24,13,29,.92),rgba(12,8,16,.95));box-shadow:0 24px 60px rgba(0,0,0,.22)}
+  .ticket-checkout-header{display:flex;align-items:flex-start;flex-direction:column;gap:10px;margin-bottom:18px}
+  .ticket-checkout-header .eyebrow{margin:0 0 7px;font-size:10px}
+  .ticket-checkout-header h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.1;letter-spacing:-.045em}
+  .ticket-checkout-header>span{padding:7px 11px;border:1px solid rgba(184,255,61,.23);border-radius:999px;background:rgba(184,255,61,.08);color:#d3ff83;font-size:11px;font-weight:800;white-space:nowrap}
+  .ticket-options{display:grid;gap:10px}
+  .ticket-option{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:16px;border:1px solid var(--line);border-radius:17px;background:rgba(9,7,13,.54)}
+  .ticket-option-sold-out{opacity:.66}
+  .ticket-option-reserved{opacity:.82}
+  .ticket-option-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;width:100%}
+  .ticket-option-heading h3{flex:1;min-width:0;margin:0;font-size:16px;line-height:1.25}
+  .ticket-availability{flex:0 0 auto;margin-left:auto;padding:4px 8px;border-radius:999px;background:rgba(184,255,61,.1);color:#d3ff83;font-size:10px;font-weight:800}
+  .ticket-availability.is-sold-out{background:rgba(255,255,255,.08);color:var(--muted)}
+  .ticket-availability.is-reserved{background:rgba(255,255,255,.08);color:var(--muted)}
+  .ticket-option-copy p{margin:6px 0 0;color:var(--muted);font-size:13px;line-height:1.45}
+  .ticket-option-copy small{display:block;margin-top:6px;color:#99919c;font-size:11px}
+  .ticket-option-price{grid-column:1;grid-row:2;font-size:16px;font-weight:850;white-space:nowrap}
+  .ticket-option-price span{display:block;margin-top:2px;color:var(--muted);font-size:10px;font-weight:600;text-align:left}
+  .quantity-control{grid-column:2;grid-row:1/3;display:flex;align-items:center;gap:8px}
+  .quantity-control button{width:36px;height:36px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.05);color:#fff;font:inherit;font-size:20px;line-height:1;cursor:pointer}
+  .quantity-control button:hover:not(:disabled){border-color:rgba(255,43,138,.7);background:rgba(255,43,138,.12)}
+  .quantity-control button:disabled{opacity:.35;cursor:not-allowed}
+  .quantity-control output{min-width:18px;color:#fff;text-align:center;font-size:14px;font-weight:850}
+  .ticket-total{display:grid;gap:8px;margin-top:18px;padding:16px 0;border-top:1px solid var(--line)}
+  .ticket-total>div{display:flex;justify-content:space-between;gap:16px;color:var(--muted);font-size:13px}
+  .ticket-total strong{color:var(--text);font-weight:800}
+  .ticket-total .ticket-grand-total{padding-top:10px;border-top:1px solid var(--line);color:var(--text);font-size:16px;font-weight:850}
+  .ticket-total .ticket-grand-total strong{font-size:20px}
+  .ticket-quote-note,.ticket-checkout-status,.ticket-empty{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+  .ticket-checkout-status:empty{display:none}
+  .ticket-checkout-status:not(:empty){margin-top:8px;color:#ffc1dc}
+  .ticket-checkout-button{width:100%;margin-top:16px}
+  .ticket-checkout-button[aria-disabled="true"]{opacity:.65}
+  .ticket-empty{padding:17px;border:1px solid var(--line);border-radius:16px;background:rgba(9,7,13,.54)}
+  @media(max-width:1040px){.ticket-checkout{width:100%;justify-self:stretch}}
+  @media(max-width:600px){.ticket-checkout{padding:18px;border-radius:20px}}
+  @media(max-width:380px){.ticket-option{padding:13px}.ticket-option-heading h3{font-size:14px}.quantity-control{gap:5px}.quantity-control button{width:32px;height:32px}}
 
 `;

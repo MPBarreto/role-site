@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#09070d">
+  <title>Checkout seguro · Matchie</title>
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/checkout.css">
+</head>
+<body class="checkout-page">
+  <header class="checkout-header">
+    <a class="checkout-brand" href="/" aria-label="Matchie — início"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a>
+    <nav class="checkout-header-actions" aria-label="Navegação do checkout"><a href="/tickets">Meus ingressos</a><a href="/events">Todos os eventos <span aria-hidden="true">→</span></a><a class="checkout-login-link" href="/signin" data-open-account="/signin">Entrar</a></nav>
+  </header>
+  <main id="checkout-root" class="checkout-main" aria-live="polite">
+    <div class="checkout-loading" role="status">Carregando checkout seguro…</div>
+  </main>
+  <dialog id="account-modal" class="account-modal" aria-labelledby="account-modal-title">
+    <div class="account-modal-panel">
+      <div class="account-modal-toolbar"><h2 id="account-modal-title">Acesse sua conta Matchie</h2><button type="button" data-close-account aria-label="Fechar janela de acesso">×</button></div>
+      <iframe id="account-modal-frame" title="Entrar ou criar uma conta Matchie"></iframe>
+    </div>
+  </dialog>
+  <script type="module" src="/checkout.js"></script>
+</body>
+</html>

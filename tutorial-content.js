@@ -19,7 +19,7 @@ export const tutorialUserSections = [
       {
         id: 'cadastro',
         title: 'Comece seu cadastro',
-        description: 'O cadastro pede nome, e-mail, data de nascimento, documento oficial e senha. O celular é opcional; escolha também como prefere informar o gênero.',
+        description: 'O cadastro pede nome, e-mail, data de nascimento, documento oficial e senha. O celular é opcional. As informações do seu perfil Matchie ficam no app.',
         image: '/assets/tutorial/matchie/screens/matchie-signup-empty.jpg',
         imageAlt: 'Formulário vazio de criação de conta do Matchie, sem dados pessoais preenchidos.',
         actions: ['Preencher dados da conta', 'Escolher CPF ou passaporte', 'Consultar os Termos e a Política de Privacidade'],

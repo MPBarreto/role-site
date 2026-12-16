@@ -1,37 +1,38 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import eventShareHandler, { buildEventAppUrl } from './event-share.js';
+import eventShareHandler from './event-share.js';
 
 const eventId = 'c2e7828b-5535-4cc5-8748-253a59392c6b';
 
-test('builds the canonical app event URL with ticket intent', () => {
-  assert.equal(
-    buildEventAppUrl(eventId),
-    `https://app.matchie.events/events/${eventId}?ingressos`,
-  );
-});
-
-test('supports an explicit app origin without changing the event id', () => {
-  assert.equal(
-    buildEventAppUrl(eventId, 'https://app-preview.example'),
-    `https://app-preview.example/events/${eventId}?ingressos`,
-  );
-});
-
-test('uses the canonical app origin for invalid configuration and rejects invalid event ids', () => {
-  assert.equal(
-    buildEventAppUrl(eventId, 'javascript:alert(1)'),
-    `https://app.matchie.events/events/${eventId}?ingressos`,
-  );
-  assert.equal(buildEventAppUrl('25846ead121040c5'), null);
-});
-
-test('renders the event page CTA and venue map after the event description', async () => {
+test('renders an on-site checkout route and the venue map after the event description', async () => {
   const response = await renderEventSharePage('org-1/venues/venue-1/venue-map/map-1.jpg');
 
   assert.equal(response.statusCode, 200);
-  assert.ok(response.body.includes('href="https://app.matchie.events/events/' + eventId + '?ingressos"'));
-  assert.match(response.body, /Compre pelo app/);
+  assert.match(response.body, /data-ticket-checkout-link href="\/checkout"/);
+  assert.doesNotMatch(response.body, /data-app-url|staging-app\.matchie\.events|app\.matchie\.events/);
+  assert.match(response.body, /data-ticket-checkout/);
+  assert.match(response.body, /data-account-modal-context="event"/);
+  assert.match(response.body, /data-open-account-modal/);
+  assert.match(response.body, /href="\/account-modal\.css"/);
+  assert.match(response.body, /Compra pelo navegador/);
+  assert.match(response.body, /Acesso à pista/);
+  assert.match(response.body, /data-purchase-multiple="2"/);
+  assert.match(response.body, /Disponível em grupos de 2/);
+  assert.match(response.body, /Adicionar 2 ingressos/);
+  assert.match(response.body, /Últimas unidades/);
+  assert.match(response.body, /Esgotado/);
+  assert.match(response.body, /Reservado/);
+  assert.match(response.body, /data-ticket-state="reserved"/);
+  assert.match(response.body, /Outra compra está finalizando/);
+  assert.match(response.body, /\.ticket-option-heading\{[^}]*width:100%/);
+  assert.match(response.body, /\.ticket-availability\{[^}]*margin-left:auto/);
+  assert.match(response.body, /\.ticket-checkout\{width:430px;max-width:100%;justify-self:end/);
+  assert.match(response.body, /@media\(max-width:1040px\)\{\.ticket-checkout\{width:100%;justify-self:stretch\}\}/);
+  assert.match(response.body, /Continuar no checkout seguro/);
+  assert.match(response.body, /event-ticket-checkout\.js/);
+  assert.match(response.body, /account-modal\.js/);
+  assert.ok(response.body.indexOf('class="event-purchase-column"') < response.body.indexOf('data-ticket-checkout'));
+  assert.ok(response.body.indexOf('data-ticket-checkout') < response.body.indexOf('class="details-copy"'));
   assert.match(response.body, /<h2>Sobre o evento<\/h2>[\s\S]*<section class="venue-map"/);
   assert.match(response.body, /Mapa do local/);
   assert.match(response.body, /src="https:\/\/database\.example\/storage\/v1\/object\/public\/role-event-covers\/org-1\/venues\/venue-1\/venue-map\/map-1\.jpg"/);
@@ -51,7 +52,7 @@ async function renderEventSharePage(venueMapImagePath) {
     publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY,
   };
   process.env.SUPABASE_URL = 'https://database.example';
-  process.env.SUPABASE_PUBLISHABLE_KEY = 'test-publishable-key';
+  process.env.SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
 
   globalThis.fetch = async (url) => {
     const rpc = new URL(url).pathname.split('/').at(-1);
@@ -67,7 +68,13 @@ async function renderEventSharePage(venueMapImagePath) {
       }]
       : rpc === 'get_public_event_detail'
         ? [{ venue_map_image_path: venueMapImagePath }]
-        : [{ id: eventId, lowest_price_minor: 10000 }];
+        : rpc === 'get_public_event_ticket_catalog'
+          ? [
+            { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479', name: 'Pista', description: 'Acesso à pista', price_minor: 12000, availability: 'low', max_per_checkout: 4, purchase_multiple: 2, display_order: 1, sales_end_at: '2026-11-30T23:59:00Z' },
+            { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d480', name: 'Mezanino', description: '', price_minor: 18000, availability: 'sold_out', max_per_checkout: 2, display_order: 2, sales_end_at: null },
+            { id: 'f47ac10b-58cc-4372-a567-0e02b2c3d481', name: 'Camarote', description: '', price_minor: 24000, availability: 'sold_out', ticket_state: 'reserved', max_per_checkout: 2, display_order: 3, sales_end_at: null },
+          ]
+          : [{ id: eventId, lowest_price_minor: 10000 }];
     return { ok: true, json: async () => responseBody };
   };
 

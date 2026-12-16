@@ -1,3 +1,5 @@
+import { getPublicSupabaseConfig } from './supabase-public-config.js';
+
 const DEFAULT_LIMIT = 6;
 const MAX_LIMIT = 12;
 const CACHE_CONTROL = 'public, max-age=30, s-maxage=120, stale-while-revalidate=600';
@@ -7,7 +9,6 @@ function jsonHeaders(key) {
     Accept: 'application/json',
     'Content-Type': 'application/json',
     apikey: key,
-    Authorization: `Bearer ${key}`
   };
 }
 
@@ -37,8 +38,7 @@ export default async function handler(req, res) {
   const limit = Number.isFinite(limitValue)
     ? Math.max(1, Math.min(Math.floor(limitValue), MAX_LIMIT))
     : DEFAULT_LIMIT;
-  const baseUrl = (process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
-  const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
+  const { supabaseUrl: baseUrl, publishableKey } = getPublicSupabaseConfig();
 
   if (!baseUrl || !publishableKey) {
     res.setHeader('Cache-Control', 'no-store');
