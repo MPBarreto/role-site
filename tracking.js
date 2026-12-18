@@ -139,8 +139,10 @@ function injectScript(src, id) {
 }
 
 function prepareGoogleConsent(mode) {
-  window.dataLayer = window.dataLayer || [];
-  window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
+  if (!window.dataLayer || typeof window.dataLayer.push !== 'function') window.dataLayer = [];
+  if (typeof window.gtag !== 'function') {
+    window.gtag = function gtag() { window.dataLayer.push(arguments); };
+  }
   const granted = mode === 'all' ? 'granted' : 'denied';
   window.gtag('consent', 'default', {
     analytics_storage: granted,
