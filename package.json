@@ -20,6 +20,7 @@
     "vite": "^8.3.4"
   },
   "dependencies": {
-    "@phosphor-icons/web": "^2.1.2"
+    "@phosphor-icons/web": "^2.1.2",
+    "libphonenumber-js": "1.13.19"
   }
 }

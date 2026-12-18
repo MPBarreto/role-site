@@ -94,6 +94,10 @@
       "destination": "/produtores.html"
     },
     {
+      "source": "/produtores/qualificacao",
+      "destination": "/produtores-qualificacao.html"
+    },
+    {
       "source": "/tutorial",
       "destination": "/tutorial.html"
     },

@@ -1,7 +1,7 @@
 const config = {
   APP_STORE_URL: import.meta.env.VITE_APP_STORE_URL || '',
   GOOGLE_PLAY_URL: import.meta.env.VITE_GOOGLE_PLAY_URL || 'https://play.google.com/store/apps/details?id=com.matchie.mobile',
-  SHOW_APP_STORE_BADGE: import.meta.env.VITE_SHOW_APP_STORE_BADGE !== 'false',
+  SHOW_APP_STORE_BADGE: import.meta.env.VITE_SHOW_APP_STORE_BADGE === 'true' && Boolean(import.meta.env.VITE_APP_STORE_URL?.trim()),
   SHOW_GOOGLE_PLAY_BADGE: import.meta.env.VITE_SHOW_GOOGLE_PLAY_BADGE !== 'false',
   EVENTS_API_URL: import.meta.env.VITE_EVENTS_API_URL || '/api/events',
   CONTACT_TOKEN_URL: import.meta.env.VITE_CONTACT_TOKEN_URL || '/api/contact-token',

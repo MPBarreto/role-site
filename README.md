@@ -34,7 +34,7 @@ O badge do Google Play já aponta para a página oficial do Matchie. Configure `
 VITE_APP_STORE_URL=https://apps.apple.com/...
 ```
 
-Os controles continuam independentes: defina `VITE_SHOW_APP_STORE_BADGE=false` ou `VITE_SHOW_GOOGLE_PLAY_BADGE=false` para ocultar uma loja. Nunca versione o arquivo `.env`; use as variáveis de ambiente da Vercel para os deploys.
+A App Store fica oculta por padrão: defina `VITE_SHOW_APP_STORE_BADGE=true` e `VITE_APP_STORE_URL` para exibir. Use `VITE_SHOW_GOOGLE_PLAY_BADGE=false` para ocultar o Google Play. Nunca versione o arquivo `.env`; use as variáveis de ambiente da Vercel para os deploys.
 
 ## Analytics e anúncios
 
