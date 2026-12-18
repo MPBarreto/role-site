@@ -82,6 +82,7 @@ function configureStoreLinks() {
     });
   });
 
+  $$('[data-ios-web-note]').forEach(note => { note.hidden = config.SHOW_APP_STORE_BADGE; });
   const storeColumn = $('[data-store-links]');
   if (storeColumn) storeColumn.hidden = !hasVisibleStore;
 }

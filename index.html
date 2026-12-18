@@ -52,7 +52,7 @@
   <link rel="preload" as="image" href="/assets/generated/matchie-connections-hero.webp" fetchpriority="high" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
-<body>
+<body class="home-page">
   <a class="skip-link" href="#main">Ir para o conteúdo</a>
 
   <header class="site-header" data-header>
@@ -68,7 +68,7 @@
         <a href="/produtores">Para produtores</a>
       </nav>
       <div class="nav-actions">
-        <a class="btn btn-ghost btn-small" href="https://host.matchie.events/host/login">Cadastrar meu evento</a>
+        <a class="btn btn-ghost btn-small" href="https://host.matchie.events/host?utm_source=matchie&amp;utm_medium=site&amp;utm_campaign=acesso_produtor&amp;utm_content=topbar">Acessar área do produtor</a>
         <a class="btn btn-primary btn-small" href="#app">Baixe o app</a>
       </div>
       <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" data-menu-toggle>
@@ -81,6 +81,7 @@
       <a href="#seguranca">Segurança</a>
       <a href="/tutorial">Tutorial</a>
       <a href="/produtores">Para produtores</a>
+      <a href="https://host.matchie.events/host?utm_source=matchie&amp;utm_medium=site&amp;utm_campaign=acesso_produtor&amp;utm_content=menu_mobile">Acessar área do produtor</a>
       <a href="#app">Baixe o app</a>
     </div>
   </header>
@@ -91,12 +92,12 @@
       <div class="hero-overlay" aria-hidden="true"></div>
       <div class="container hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">Eventos + pessoas + conexões</p>
-          <h1 id="hero-title"><span class="hero-title-prefix">Mais que ingressos.</span><br /><span>A experiência que faltava no bar.</span></h1>
-          <p class="hero-lead">O Matchie transforma shows e eventos em oportunidades de conhecer pessoas. Saiba quem vai, conecte-se antes e viva o evento de verdade.</p>
+          <p class="eyebrow">A experiência que faltava na noite</p>
+          <h1 id="hero-title"><span class="hero-title-prefix">Mais que ingressos.</span><br /><span>Combine a noite antes de chegar.</span></h1>
+          <p class="hero-lead">Descubra shows e festas. Com o ingresso, você desbloqueia quem vai e, se der match, pode conversar antes de chegar.</p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="#app">Baixe o app</a>
-            <a class="btn btn-ghost" href="/events">Ver próximos eventos</a>
+            <a class="btn btn-primary" href="/events">Ver próximos eventos</a>
+            <a class="btn btn-ghost" href="#app">Baixe o app</a>
           </div>
           <ul class="hero-benefits" aria-label="Benefícios do app Matchie">
             <li>Descubra shows</li>
@@ -104,6 +105,7 @@
             <li>Conecte-se antes</li>
             <li>Ingresso no app</li>
           </ul>
+          <p class="hero-producer-link">Produz eventos? <a href="/produtores">Conheça o Matchie para produtores.</a></p>
         </div>
 
         <div class="hero-product" role="group" aria-label="Prévia do app Matchie: Eventos e quem vai">
@@ -141,8 +143,8 @@
     <section class="experience section" id="como-funciona" aria-labelledby="experience-title">
       <div class="container">
         <div class="section-heading experience-heading reveal">
-          <p class="eyebrow">Do ingresso à conexão</p>
-          <h2 id="experience-title">Como o Matchie <span>transforma a&nbsp;experiência do rolê.</span></h2>
+          <p class="eyebrow">Como funciona</p>
+          <h2 id="experience-title">Do ingresso <span>ao match.</span></h2>
           <p>Descubra seu próximo evento, compre seu ingresso e conheça quem vai na mesma vibe.</p>
         </div>
 
@@ -174,8 +176,8 @@
           <li class="experience-card reveal reveal-delay-2">
             <span class="step" aria-hidden="true">03</span>
             <div class="experience-copy">
-              <h3>Veja quem vai</h3>
-              <p>Confira quem já confirmou presença e encontre perfis com a sua vibe.</p>
+              <h3>Desbloqueie quem vai com seu ingresso</h3>
+              <p>Antes de comprar, você vê uma prévia. Com o ingresso, veja os perfis de quem escolheu aparecer.</p>
             </div>
             <figure class="experience-visual">
               <img src="/assets/tutorial/matchie/screens/matchie-event-attendees.png" alt="Detalhes do evento no Matchie com a aba Quem vai, perfis de participantes e opções de conexão." loading="lazy" width="863" height="1822" />
@@ -186,8 +188,8 @@
           <li class="experience-card reveal reveal-delay-2">
             <span class="step" aria-hidden="true">04</span>
             <div class="experience-copy">
-              <h3>Conecte-se e converse</h3>
-              <p>Mostre interesse e converse com quem também vai ao evento.</p>
+              <h3>Deu match? A conversa começa.</h3>
+              <p>Se o interesse for mútuo, o chat abre e vocês podem combinar de se encontrar no evento.</p>
             </div>
             <figure class="experience-visual">
               <img src="/assets/telas/chat/chat-1.webp" alt="Conversa no Matchie para combinar o encontro em um evento" loading="lazy" width="863" height="1822" />
@@ -203,16 +205,17 @@
       <div class="container safety-grid">
         <div class="safety-copy reveal">
           <p class="eyebrow">Conexão com controle</p>
-          <h2 id="safety-title">Pessoas reais.<br /><span>Mais confiança para conhecer.</span></h2>
-          <p>Você decide como participa. O Matchie reúne perfis verificados, interesse mútuo e controles de privacidade para tornar cada conexão mais segura.</p>
+          <h2 id="safety-title">Você decide <span>com quem se conecta.</span></h2>
+          <p>Conheça quem vai ao mesmo evento no seu ritmo. Participar da experiência social é opcional.</p>
           <ul class="safety-list" aria-label="Controles de confiança e privacidade">
-            <li><span aria-hidden="true">01</span><div><b>Perfis verificados</b><small>Mais confiança para saber com quem você está falando.</small></div></li>
+            <li><span aria-hidden="true">01</span><div><b>Você escolhe se aparece</b><small>Decida se quer mostrar seu perfil no “Quem vai”.</small></div></li>
             <li><span aria-hidden="true">02</span><div><b>Match mútuo</b><small>A conversa só começa quando existe interesse dos dois lados.</small></div></li>
-            <li><span aria-hidden="true">03</span><div><b>Você no controle</b><small>Participar da experiência social é uma escolha.</small></div></li>
+            <li><span aria-hidden="true">03</span><div><b>Bloqueio e denúncia</b><small>Você pode bloquear ou denunciar um perfil pelo app.</small></div></li>
           </ul>
         </div>
-        <figure class="safety-visual reveal reveal-delay-1" aria-hidden="true">
-          <img src="/assets/derived/preview-event-baile.webp" alt="" loading="lazy" width="1774" height="887" />
+        <figure class="safety-chat-art reveal reveal-delay-1">
+          <img src="/assets/telas/chat.webp" alt="Lista de conversas e novos matches no Matchie" loading="lazy" width="863" height="1822" />
+          <img src="/assets/telas/chat/chat-1.webp" alt="Conversa entre duas pessoas que deram match antes do evento" loading="lazy" width="863" height="1822" />
         </figure>
       </div>
     </section>
@@ -220,40 +223,28 @@
     <section class="download section" id="app" aria-labelledby="download-title">
       <div class="container download-layout reveal">
         <div>
-          <p class="eyebrow">Seu próximo evento está no Matchie</p>
-          <h2 id="download-title">Comece a conversa <span>antes da pista.</span></h2>
-          <p>Encontre pessoas que vão ao mesmo evento, dê match e combine a chegada.</p>
+          <p class="eyebrow">Web e Android</p>
+          <h2 id="download-title">Acesse <span>o&nbsp;Matchie.</span></h2>
+          <p>Abra pelo navegador, sem instalar nada, ou baixe no Android pelo Google Play.</p>
           <div class="store-row">
-            <a class="store-badge" data-app-store href="#app" aria-label="Baixar na App Store"><img class="store-badge-icon" src="/assets/app%20store/app-store.webp" alt="" aria-hidden="true" width="128" height="128" /><span><small>Baixar na</small><strong>App Store</strong></span></a>
-            <a class="store-badge" data-play-store href="#app" aria-label="Baixar no Google Play"><img class="store-badge-icon" src="/assets/app%20store/google-play.png" alt="" aria-hidden="true" width="128" height="128" /><span><small>Disponível no</small><strong>Google Play</strong></span></a>
             <a class="store-badge web-app-badge" href="https://app.matchie.events/" aria-label="Acessar o Matchie pelo navegador"><svg class="web-app-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg><span><small>Acesse pelo</small><strong>navegador</strong></span></a>
+            <a class="store-badge" data-app-store hidden href="#app" aria-label="Baixar na App Store"><img class="store-badge-icon" src="/assets/app%20store/app-store.webp" alt="" aria-hidden="true" width="128" height="128" /><span><small>Baixar na</small><strong>App Store</strong></span></a>
+            <a class="store-badge" data-play-store href="#app" aria-label="Baixar no Google Play"><img class="store-badge-icon" src="/assets/app%20store/google-play.png" alt="" aria-hidden="true" width="128" height="128" /><span><small>Disponível no</small><strong>Google Play</strong></span></a>
           </div>
+          <p class="download-availability" data-ios-web-note>Ainda não disponível na App Store. No iPhone, acesse pelo navegador.</p>
         </div>
-        <figure class="download-art">
-          <img class="download-screen download-screen-list" src="/assets/telas/chat.webp" alt="Lista de conversas e novos matches no app Matchie" loading="lazy" width="863" height="1822" />
-          <img class="download-screen download-screen-conversation" src="/assets/telas/chat/chat-1.webp" alt="Conversa no Matchie para combinar o encontro em um evento" loading="lazy" width="863" height="1822" />
-        </figure>
       </div>
     </section>
 
     <section class="producers section" id="produtores" aria-labelledby="producer-title">
       <div class="container producer-layout reveal">
         <div class="producer-copy">
-          <p class="eyebrow">Para casas de show e produtores</p>
-          <h2 id="producer-title">Gestão de ingressos + <span>operação.</span></h2>
-          <p>Venda, organize o acesso e acompanhe seu evento em um fluxo simples do cadastro ao check-in.</p>
+          <p class="eyebrow">Produz eventos?</p>
+          <h2 id="producer-title">Dê ao público um motivo <span>pra comprar antes.</span></h2>
+          <p>Venda ingressos pelo Matchie e deixe seu público se conectar antes da noite.</p>
           <div class="producer-actions">
             <a class="btn btn-primary" href="/produtores">Conheça o Matchie para produtores</a>
-            
           </div>
-          <ul class="producer-features">
-            <li><span class="producer-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span><strong>Cadastro de eventos e lotes</strong></li>
-            <li><span class="producer-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7a2 2 0 0 0 0 4v2a2 2 0 0 0 0 4h16a2 2 0 0 0 0-4v-2a2 2 0 0 0 0-4H4Z"/><path d="m9 9 6 6m0-6-6 6"/></svg></span><strong>Tipos de ingresso e cupons</strong></li>
-            <li><span class="producer-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4h5v5H4zm11 0h5v5h-5zM4 15h5v5H4zM15 15h2v2h-2zm4 0v5m-4 0h2"/></svg></span><strong>QR Code e check-in</strong></li>
-            <li><span class="producer-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m7 7 4-4 4 4M11 3v10m6 4-4 4-4-4m4 4V11"/></svg></span><strong>Transferências e reembolsos</strong></li>
-            <li class="producer-feature-wide"><span class="producer-feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20V12h4v8m4 0V5h4v15m4 0V9h4v11" transform="translate(-2)"/></svg></span><strong>Relatórios de pedidos e presença</strong></li>
-          </ul>
-          <p class="producer-note">Do cadastro ao check-in, o Matchie organiza a operação <strong>em um só lugar.</strong></p>
         </div>
         <div class="producer-visual" aria-hidden="true">
           <div class="producer-devices">
@@ -296,13 +287,10 @@
           <p>O essencial para você curtir seu próximo evento. <a href="/produtores">Produz eventos? Conheça o Matchie para produtores.</a></p>
         </div>
         <div class="accordion reveal reveal-delay-1" data-accordion>
-          <details open><summary>Como descubro eventos no Matchie?<i></i></summary><p>Você vê os próximos eventos, informações da noite e pode conhecer quem também participa da experiência social no app.</p></details>
-          <details><summary>Preciso comprar ingresso para ver quem vai?<i></i></summary><p>A experiência social acontece dentro de cada evento. O ingresso é a principal porta de entrada para participar e interagir com quem também vai.</p></details>
-          <details><summary>Como funcionam os matches?<i></i></summary><p>Você demonstra interesse em perfis do mesmo evento. Quando o interesse é recíproco, o match libera a conversa.</p></details>
-          <details><summary>Meu ingresso fica no app?<i></i></summary><p>Sim. O app concentra compra, ingresso e QR Code para check-in.</p></details>
-          <details><summary>Como solicito um reembolso?<i></i></summary><p>O titular do pedido pode solicitar pelo app em até 7 dias corridos da compra e com pelo menos 48 horas antes do evento. As duas condições precisam ser atendidas. <a href="/reembolsos">Veja como funciona.</a></p></details>
-          <details><summary>Posso transferir meu ingresso?<i></i></summary><p>Sim, se ele estiver válido e ainda não tiver sido usado. Envie o convite pelo app até 2 horas antes do evento; quem recebe precisa aceitar com o mesmo e-mail. <a href="/reembolsos">Entenda a transferência.</a></p></details>
-          <details><summary>Como o Matchie cuida da segurança?<i></i></summary><p>A experiência social é opcional, o match depende de interesse mútuo e o app oferece controles de privacidade, bloqueio e denúncia.</p></details>
+          <details open><summary>Preciso baixar o app?<i></i></summary><p>Não. Você pode <a href="https://app.matchie.events/">acessar o Matchie pelo navegador</a>, inclusive no iPhone.</p></details>
+          <details><summary>Preciso comprar ingresso pra ver quem vai?<i></i></summary><p>Antes da compra, você vê uma prévia. Com o ingresso, desbloqueia os perfis de quem escolheu aparecer no “Quem vai”.</p></details>
+          <details><summary>Onde encontro meu ingresso?<i></i></summary><p>Seu ingresso fica no Matchie, com o QR Code pra apresentar na entrada.</p></details>
+          <details><summary>Como peço reembolso ou transfiro meu ingresso?<i></i></summary><p>Você pode solicitar o reembolso ou transferir um ingresso elegível pelo app. Consulte <a href="/reembolsos">as regras e os prazos</a>.</p></details>
         </div>
       </div>
     </section>
@@ -312,10 +300,10 @@
     <div class="container footer-grid">
       <div class="footer-brand">
         <a href="/" aria-label="Matchie — início"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" /></a>
-        <p>Vai pelo evento.<br /><span>Fica pelas conexões.</span></p>
+        <p>Vai pelos eventos.<br /><span>Volta pelas conexões.</span></p>
       </div>
       <div class="footer-column"><h2>Matchie</h2><a href="/events">Eventos</a><a href="/#como-funciona">Como funciona</a><a href="/#seguranca">Segurança</a><a href="/tutorial">Tutorial</a><a href="/produtores">Para produtores</a></div>
-      <div class="footer-column" data-store-links><h2>App</h2><a class="footer-store-link" data-app-store href="/#app"><img src="/assets/app%20store/app-store.webp" alt="" aria-hidden="true" width="128" height="128" />App Store</a><a class="footer-store-link" data-play-store href="/#app"><img src="/assets/app%20store/google-play.png" alt="" aria-hidden="true" width="128" height="128" />Google Play</a></div>
+      <div class="footer-column" data-store-links><h2>App</h2><a class="footer-store-link" data-app-store hidden href="/#app"><img src="/assets/app%20store/app-store.webp" alt="" aria-hidden="true" width="128" height="128" />App Store</a><a class="footer-store-link" data-play-store href="/#app"><img src="/assets/app%20store/google-play.png" alt="" aria-hidden="true" width="128" height="128" />Google Play</a></div>
       <div class="footer-column"><h2>Legal</h2><a href="/terms">Termos de Uso</a><a href="/privacy">Privacidade</a><a href="/seguranca-infantil">Segurança infantil</a><a href="/reembolsos">Reembolsos</a><button class="consent-settings-trigger" type="button" data-consent-settings hidden>Preferências de cookies</button></div>
       <div class="footer-contact"><h2>Quer colocar seu evento no Matchie?</h2><button class="btn btn-primary" type="button" data-contact-trigger>Falar com nosso time</button></div>
     </div>

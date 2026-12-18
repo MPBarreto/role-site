@@ -122,3 +122,79 @@ test('pede sobrenome antes de enviar para o HubSpot', () => {
   assert.equal(ok, false);
   assert.equal(errors.nome, 'Informe nome e sobrenome.');
 });
+
+test('Portugal aceita Lisboa e repassa a região quando informada', () => {
+  const body = structuredClone(valid);
+  Object.assign(body.answers, { country: 'PT', cidade_uf: 'Lisboa', region: 'Lisboa', whatsapp: '912 345 678' });
+  const { ok, lead } = validateProducerLead(body);
+  assert.equal(ok, true);
+  const fields = Object.fromEntries(buildHubSpotSubmission(lead).fields.map(({ name, value }) => [name, value]));
+  assert.equal(fields.phone, '+351912345678');
+  assert.equal(fields.city, 'Lisboa');
+  assert.equal(fields.state, 'Lisboa');
+  assert.match(fields.matchie_lead_detalhes, /País \(ISO\): PT/);
+});
+test('também aceita países diferentes de BR/PT e rejeita conflito de indicativo', () => {
+  const body = structuredClone(valid);
+  Object.assign(body.answers, { country: 'AR', cidade_uf: 'Buenos Aires', region: 'Buenos Aires', whatsapp: '+54 9 11 2345 6789' });
+  assert.equal(validateProducerLead(body).ok, true);
+  body.answers.whatsapp = '+351 912 345 678';
+  assert.ok(validateProducerLead(body).errors.whatsapp);
+});
+
+test('quiz curto conserva contato, consentimento e origem sem inventar prioridade', () => {
+  const { nome, casa_nome, cidade_uf, whatsapp, email, consentimento } = valid.answers;
+  const body = {
+    answers: { nome, casa_nome, cidade_uf, whatsapp, email, consentimento },
+    consent_text: 'Autorização para contato',
+    attribution: { utm_source: 'instagram' },
+  };
+  const { lead, ok, errors } = validateProducerLead(body);
+  assert.deepEqual(errors, {});
+  assert.equal(ok, true);
+  const payload = buildHubSpotSubmission(lead, body);
+  const fields = Object.fromEntries(payload.fields.map(({ name, value }) => [name, value]));
+  assert.equal(fields.firstname, 'Marina');
+  assert.equal(fields.lastname, 'Lima');
+  assert.equal(fields.email, 'marina@casa.com.br');
+  assert.equal(fields.phone, '+5541999999999');
+  assert.equal(fields.state, 'PR');
+  assert.equal(fields.matchie_lead_prioridade, undefined);
+  assert.match(fields.matchie_lead_detalhes, /Qualificação: pendente de conversa/);
+  assert.match(fields.matchie_lead_detalhes, /utm_source: instagram/);
+  assert.equal(payload.legalConsentOptions.consent.text, body.consent_text);
+  delete body.answers.consentimento;
+  assert.ok(validateProducerLead(body).errors.consentimento);
+});
+
+test('código do telefone pode ser diferente do país da casa', () => {
+  const body = structuredClone(valid);
+  Object.assign(body.answers, { country: 'BR', phone_country: 'PT', whatsapp: '912 345 678' });
+  const { lead, ok } = validateProducerLead(body);
+  assert.equal(ok, true);
+  assert.equal(lead.cidade, 'Curitiba');
+  assert.equal(lead.uf, 'PR');
+  assert.equal(lead.whatsapp_e164, '+351912345678');
+  body.answers.phone_country = 'XX';
+  assert.ok(validateProducerLead(body).errors.whatsapp);
+});
+
+test('região é opcional fora do Brasil; HubSpot recebe indicação explícita de ausência', () => {
+  const body = structuredClone(valid);
+  Object.assign(body.answers, { country: 'SG', cidade_uf: 'Singapura', whatsapp: '9123 4567' });
+  const { lead, ok } = validateProducerLead(body);
+  assert.equal(ok, true);
+  assert.equal(lead.cidade, 'Singapura');
+  assert.equal(lead.uf, '');
+  const fields = Object.fromEntries(buildHubSpotSubmission(lead).fields.map(({ name, value }) => [name, value]));
+  assert.equal(fields.state, 'Não informado');
+  assert.equal(fields.phone, '+6591234567');
+  body.answers.cidade_uf = '';
+  assert.ok(validateProducerLead(body).errors.cidade_uf);
+});
+
+test('Brasil continua exigindo cidade e UF', () => {
+  const body = structuredClone(valid);
+  body.answers.cidade_uf = 'Curitiba';
+  assert.ok(validateProducerLead(body).errors.cidade_uf);
+});

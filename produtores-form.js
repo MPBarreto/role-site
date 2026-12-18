@@ -1,19 +1,13 @@
-const CONSENT_TEXT = 'Posso usar esses dados para o time do Matchie te chamar no WhatsApp e no e-mail sobre a plataforma?';
-const CONSENT_VERSION = 'produtores-v1';
+import { producerCountries, getCountryCallingCode, normalizeProducerPhone, parseProducerLocation } from './producer-lead-locale.js';
+const CONSENT_TEXT = 'Autorizo o Matchie a usar meus dados para entrar em contato sobre este teste, pelo WhatsApp ou e-mail.';
+const CONSENT_VERSION = 'produtores-v2';
 
 const STEPS = [
   { field: 'casa_nome', question: 'Qual é o nome da sua casa ou produtora?', type: 'text', autocomplete: 'organization', placeholder: 'Nome da casa' },
   { field: 'nome', question: 'Qual é o seu nome completo?', type: 'text', autocomplete: 'off', placeholder: 'Nome e sobrenome' },
-  { field: 'cidade_uf', question: 'Em qual cidade e estado ela fica?', type: 'text', placeholder: 'Ex.: Curitiba/PR', hint: 'Cidade e UF, separados por barra.' },
-  { field: 'tipo_casa', question: 'Que tipo de casa é?', type: 'choice', options: [['bar', 'Bar'], ['balada', 'Balada'], ['casa_de_show', 'Casa de show'], ['produtora', 'Produtora de eventos'], ['outro', 'Outro']] },
-  { field: 'capacidade', question: 'Qual é a capacidade aproximada?', type: 'choice', options: [['ate_200', 'Até 200'], ['201_500', '201 a 500'], ['501_1000', '501 a 1.000'], ['mais_1000', 'Mais de 1.000']] },
-  { field: 'eventos_mes', question: 'Quantos eventos vocês fazem por mês?', type: 'choice', options: [['1_3', '1 a 3'], ['4_8', '4 a 8'], ['9_15', '9 a 15'], ['mais_15', 'Mais de 15']] },
-  { field: 'ticketeira_atual', question: 'Hoje vocês vendem ingresso por onde?', type: 'choice', options: [['outra_ticketeira', 'Outra ticketeira'], ['pix_transferencia', 'Pix/transferência'], ['portaria', 'Portaria'], ['nao_vende_online', 'Ainda não vendemos online']] },
-  { field: 'ticketeira_nome', question: 'Qual ticketeira vocês usam hoje? (opcional)', type: 'text', optional: true, placeholder: 'Nome da ticketeira', when: (a) => a.ticketeira_atual === 'outra_ticketeira' },
-  { field: 'dor_principal', question: 'O que mais pesa hoje?', type: 'choice', options: [['receber_depois', 'Receber depois do evento'], ['vender_ultima_hora', 'Vender só na última hora'], ['gestao_portaria', 'Gestão da portaria'], ['outro', 'Outro']] },
-  { field: 'whatsapp', question: 'Qual é o seu WhatsApp com DDD? É por ele que o time te chama.', type: 'tel', autocomplete: 'tel-national', placeholder: '(41) 99999-9999' },
+  { field: 'cidade_uf', question: 'Em qual cidade fica a sua casa?', type: 'text' },
+  { field: 'whatsapp', question: 'Qual é o seu WhatsApp?', type: 'tel', autocomplete: 'tel-national' },
   { field: 'email', question: 'E o seu e-mail de trabalho?', type: 'email', autocomplete: 'email', placeholder: 'voce@suacasa.com.br' },
-  { field: 'consentimento', question: CONSENT_TEXT, type: 'choice', options: [['sim', 'Sim, pode'], ['nao', 'Não']] },
 ];
 
 function escapeHtml(value) {
@@ -62,31 +56,59 @@ function captureAttribution() {
   return stored;
 }
 
-function validate(step, value) {
+function validate(step, value, answers) {
   const v = String(value ?? '').trim();
   if (step.optional && !v) return '';
   switch (step.field) {
     case 'nome': return v.length <= 80 && v.split(/\s+/).filter(Boolean).length >= 2 ? '' : 'Informe nome e sobrenome.';
     case 'casa_nome': return v.length >= 2 && v.length <= 120 ? '' : 'Qual é o nome da casa ou produtora?';
-    case 'cidade_uf': return /^.+\s*[/,-]\s*[A-Za-z]{2}$/.test(v) ? '' : 'Use cidade e UF, por exemplo Curitiba/PR.';
-    case 'whatsapp': {
-      const digits = v.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-      return /^[1-9]\d9\d{8}$/.test(digits) ? '' : 'Confira o WhatsApp com DDD, por exemplo (41) 99999-9999.';
-    }
+    case 'cidade_uf': return parseProducerLocation(v, answers.region, answers.country) ? '' : answers.country === 'BR' ? 'Use cidade e UF, por exemplo Curitiba/PR.' : 'Informe a cidade da sua casa.';
+    case 'whatsapp': return normalizeProducerPhone(v, answers.phone_country || answers.country) ? '' : 'Confira o número e o código do país selecionado.';
     case 'email': return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? '' : 'Confira o e-mail, por exemplo voce@suacasa.com.br.';
     default: return v ? '' : 'Escolha uma opção para continuar.';
   }
 }
 
+function countryNameList() {
+  const names = typeof Intl.DisplayNames === 'function' ? new Intl.DisplayNames(['pt-BR'], { type: 'region' }) : null;
+  return producerCountries.map((country) => ({ country, name: names?.of(country) || country }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+function countryFields(step, answers) {
+  const isPhone = step.field === 'whatsapp';
+  if (!isPhone && step.field !== 'cidade_uf') return '';
+  const selected = isPhone ? (answers.phone_country || answers.country) : answers.country;
+  const options = countryNameList().map(({ country, name }) =>
+    '<option value="' + country + '"' + (country === selected ? ' selected' : '') + '>'
+    + escapeHtml(name) + (isPhone ? ' (+' + getCountryCallingCode(country) + ')' : '') + '</option>').join('');
+  if (isPhone) {
+    const flag = String.fromCodePoint(...[...selected].map((letter) => 0x1F1E6 + letter.charCodeAt(0) - 65));
+    return `<div class="producer-phone-code">
+      <span aria-hidden="true">${flag}</span><span aria-hidden="true">+${getCountryCallingCode(selected)}</span>
+      <i class="ph ph-caret-down" aria-hidden="true"></i>
+      <select id="producer-form-country" name="phone_country" aria-label="Código internacional do WhatsApp">${options}</select>
+    </div>`;
+  }
+  return '<label class="producer-form-label" for="producer-form-country">País</label>'
+    + '<select class="producer-form-input" id="producer-form-country" name="country" autocomplete="country">' + options + '</select>';
+}
+
+function regionField(step, answers) {
+  if (step.field !== 'cidade_uf' || answers.country === 'BR') return '';
+  return '<label class="producer-form-label" for="producer-form-region">Região, estado ou distrito (opcional)</label>'
+    + '<input class="producer-form-input" id="producer-form-region" name="region" autocomplete="address-level1" maxlength="100" value="' + escapeHtml(answers.region || '') + '" />';
+}
+
 function initProducerForm(el, attribution) {
-  const answers = {};
+  const answers = { country: 'BR', region: '' };
   const tokenUrl = el.dataset.tokenUrl || '/api/contact-token';
   const leadUrl = el.dataset.leadUrl || '/api/producer-lead';
   const idempotencyKey = (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
   let index = 0;
   let tokenPromise = null;
 
-  const visibleSteps = () => STEPS.filter((s) => !s.when || s.when(answers));
+  const visibleSteps = () => STEPS;
 
   function fetchToken() {
     if (!tokenPromise) {
@@ -119,22 +141,26 @@ function initProducerForm(el, attribution) {
     if (!step) return renderDone();
     const value = answers[step.field] ?? '';
     const inputId = `producer-form-${step.field}`;
-    const body = step.type === 'choice'
-      ? `<div class="producer-form-choices">${step.options.map(([val, label]) => `
-          <button type="button" class="producer-form-choice${value === val ? ' selected' : ''}" data-choice="${val}" aria-pressed="${value === val}">${label}</button>`).join('')}
-        </div>`
-      : `<form data-form-text novalidate>
+    const isPhone = step.field === 'whatsapp';
+    const placeholder = step.field === 'cidade_uf' ? (answers.country === 'BR' ? 'Ex.: Curitiba/PR' : 'Sua cidade')
+      : isPhone ? ((answers.phone_country || answers.country) === 'BR' ? '(41) 99999-9999' : 'Número local de WhatsApp') : step.placeholder || '';
+    const finalStep = step.field === 'email';
+    const body = `<form data-form-text novalidate>
+          ${isPhone ? '' : countryFields(step, answers)}
           <label class="producer-form-label" for="${inputId}">${step.question}</label>
+          ${isPhone ? `<div class="producer-phone-field">${countryFields(step, answers)}` : ''}
           <input id="${inputId}" name="${step.field}" class="producer-form-input" type="${step.type}" value="${escapeHtml(value)}"
-            ${step.autocomplete ? `autocomplete="${step.autocomplete}"` : ''} placeholder="${step.placeholder || ''}"
+            ${step.autocomplete ? `autocomplete="${step.autocomplete}"` : ''} placeholder="${placeholder}"
             ${step.type === 'tel' ? 'inputmode="tel"' : ''} ${step.type === 'email' ? 'inputmode="email"' : ''} />
+          ${isPhone ? '</div>' : regionField(step, answers)}
           ${step.hint ? `<p class="producer-form-hint">${step.hint}</p>` : ''}
+          ${finalStep ? `<label class="producer-form-consent"><input type="checkbox" name="consentimento" ${answers.consentimento === 'sim' ? 'checked' : ''} /> <span>${CONSENT_TEXT}</span></label>
+          <p class="producer-form-hint"><a href="/privacy" target="_blank" rel="noopener">Política de Privacidade</a></p>` : ''}
           <div class="producer-form-actions">
-            <button class="btn btn-primary" type="submit">${step.optional ? 'Continuar' : 'Continuar'}</button>
+            <button class="btn btn-primary" type="submit">${finalStep ? 'Enviar solicitação' : 'Continuar'}</button>
           </div>
         </form>`;
     shell(`
-      ${step.type === 'choice' ? `<p class="producer-form-question" id="producer-form-q">${step.question}</p>` : ''}
       ${body}
       ${error ? `<p class="producer-form-error" role="alert">${error}</p>` : ''}
       <div class="producer-form-nav">
@@ -142,14 +168,35 @@ function initProducerForm(el, attribution) {
       </div>`, { current: index + 1, total: steps.length });
 
     el.querySelector('[data-form-back]')?.addEventListener('click', () => { index -= 1; renderStep(); });
-    el.querySelectorAll('[data-choice]').forEach((btn) => btn.addEventListener('click', () => advance(step, btn.dataset.choice)));
     const form = el.querySelector('[data-form-text]');
     if (form) {
-      const input = form.querySelector('input');
+      const input = form.querySelector(`#${inputId}`);
+      const region = form.querySelector('#producer-form-region');
+      const country = form.querySelector('#producer-form-country');
+      country?.addEventListener('change', () => {
+        if (!producerCountries.includes(country.value)) return;
+        answers[step.field] = input.value;
+        if (region) answers.region = region.value;
+        if (isPhone) answers.phone_country = country.value;
+        else answers.country = country.value;
+        renderStep('', false);
+        el.querySelector('#producer-form-country')?.focus({ preventScroll: true });
+      });
       if (focus) input.focus({ preventScroll: true });
       form.addEventListener('submit', (event) => {
         event.preventDefault();
         if (el.querySelector('[data-form-text]') !== form) return;
+        if (region) answers.region = region.value;
+        if (finalStep) {
+          answers.email = input.value;
+          const consent = form.elements.namedItem('consentimento');
+          answers.consentimento = consent?.checked ? 'sim' : 'nao';
+          if (answers.consentimento !== 'sim') {
+            renderStep('Marque a autorização para enviar sua solicitação.', false);
+            el.querySelector('[name="consentimento"]')?.focus({ preventScroll: true });
+            return;
+          }
+        }
         advance(step, input.value);
       });
     }
@@ -157,24 +204,13 @@ function initProducerForm(el, attribution) {
 
   async function advance(step, rawValue) {
     const value = String(rawValue ?? '').trim();
-    const error = validate(step, value);
+    const error = validate(step, value, answers);
     if (error) return renderStep(error);
     answers[step.field] = value;
     track('producer_form_step', { step: index + 1, field: step.field });
-    if (step.field === 'consentimento' && value !== 'sim') return renderDeclined();
     index += 1;
     if (index >= visibleSteps().length) return submit();
     renderStep();
-  }
-
-  function renderDeclined() {
-    shell(`
-      <p class="producer-form-question">Sem problema. A gente não envia seus dados sem a sua autorização.</p>
-      <p class="producer-form-hint">Se preferir, você pode falar direto com o time no WhatsApp quando quiser.</p>
-      <div class="producer-form-actions">
-        <button class="btn btn-primary" type="button" data-form-whatsapp>Falar no WhatsApp</button>
-      </div>`);
-    bindWhatsapp();
   }
 
   function bindWhatsapp() {

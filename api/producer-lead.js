@@ -1,3 +1,4 @@
+import { isProducerCountry, normalizeProducerPhone, parseProducerLocation } from '../producer-lead-locale.js';
 import crypto from 'node:crypto';
 import {
   CONTACT_TOKEN_MAX_AGE_MS,
@@ -48,28 +49,36 @@ export function validateProducerLead(body = {}) {
     ticketeira_atual: clean(a.ticketeira_atual, 40),
     ticketeira_nome: clean(a.ticketeira_nome, 120),
     dor_principal: clean(a.dor_principal, 40),
-    whatsapp: clean(a.whatsapp, 30),
+    whatsapp: clean(a.whatsapp, 40),
+    country: clean(a.country, 10).toUpperCase() || 'BR',
+    phone_country: clean(a.phone_country, 10).toUpperCase(),
+    region: clean(a.region, 100),
     email: clean(a.email, 160).toLowerCase(),
     consentimento: clean(a.consentimento, 10),
   };
   const errors = {};
   if (lead.nome.split(/\s+/).filter(Boolean).length < 2) errors.nome = 'Informe nome e sobrenome.';
   if (lead.casa_nome.length < 2) errors.casa_nome = 'Nome da casa obrigatório.';
-  const cityMatch = lead.cidade_uf.match(/^(.+?)\s*[/,-]\s*([A-Za-z]{2})$/);
-  if (!cityMatch) errors.cidade_uf = 'Informe cidade e UF, por exemplo Curitiba/PR.';
-  else { lead.cidade = cityMatch[1].trim(); lead.uf = cityMatch[2].toUpperCase(); }
+  const countryKnown = isProducerCountry(lead.country);
+  if (!countryKnown) errors.cidade_uf = 'Selecione um país válido.';
+  const location = countryKnown ? parseProducerLocation(lead.cidade_uf, lead.region, lead.country) : null;
+  if (countryKnown && !location) errors.cidade_uf = lead.country === 'BR' ? 'Informe cidade e UF, por exemplo Curitiba/PR.' : 'Informe a cidade da sua casa.';
+  if (location) { lead.cidade = location.city; lead.uf = location.region; }
   for (const [field, allowed] of Object.entries(ENUMS)) {
-    if (!allowed.includes(lead[field])) errors[field] = 'Opção inválida.';
+    if (lead[field] && !allowed.includes(lead[field])) errors[field] = 'Opção inválida.';
   }
-  const digits = lead.whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
-  if (!/^[1-9]\d9\d{8}$/.test(digits)) errors.whatsapp = 'WhatsApp inválido. Use DDD + número.';
-  else lead.whatsapp_e164 = `+55${digits}`;
+  const phone = normalizeProducerPhone(lead.whatsapp, lead.phone_country || lead.country);
+  if (!phone) errors.whatsapp = 'Informe um número válido para o país selecionado.';
+  else lead.whatsapp_e164 = phone;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(lead.email)) errors.email = 'E-mail inválido.';
   if (lead.consentimento !== 'sim') errors.consentimento = 'Sem consentimento, não enviamos o lead.';
   return { lead, errors, ok: Object.keys(errors).length === 0 };
 }
 
 export function scoreLead(lead) {
+  if (!lead.capacidade || !lead.eventos_mes || !lead.ticketeira_atual) {
+    return { score: null, priority: null };
+  }
   let score = 0;
   if (['501_1000', 'mais_1000'].includes(lead.capacidade)) score += 2;
   else if (lead.capacidade === '201_500') score += 1;
@@ -77,7 +86,7 @@ export function scoreLead(lead) {
   else if (lead.eventos_mes === '4_8') score += 1;
   if (lead.ticketeira_atual === 'outra_ticketeira') score += 2;
   else if (['pix_transferencia', 'portaria'].includes(lead.ticketeira_atual)) score += 1;
-  if (lead.cidade && CAMPAIGN_CITIES.includes(normalizeCity(lead.cidade))) score += 1;
+  if ((!lead.country || lead.country === 'BR') && lead.cidade && CAMPAIGN_CITIES.includes(normalizeCity(lead.cidade))) score += 1;
   const priority = score >= 6 ? 'quente' : score >= 3 ? 'morno' : 'nutrir';
   return { score, priority };
 }
@@ -150,12 +159,13 @@ export function buildHubSpotSubmission(lead, body = {}, scored = scoreLead(lead)
   // seguem pelo hutk/contexto quando há consentimento de tracking, mas os
   // valores textuais ficam registrados aqui para não se perderem.
   const detalhes = [
-    `Tipo de casa: ${lead.tipo_casa}`,
-    `Capacidade: ${lead.capacidade}`,
-    `Eventos por mês: ${lead.eventos_mes}`,
-    `Ticketeira atual: ${lead.ticketeira_atual}${lead.ticketeira_nome ? ` (${lead.ticketeira_nome})` : ''}`,
-    `Dor principal: ${lead.dor_principal}`,
-    `Pontuação: ${scored.score}`,
+    `País (ISO): ${lead.country || 'BR'}`,
+    ...(lead.tipo_casa ? [`Tipo de casa: ${lead.tipo_casa}`] : []),
+    ...(lead.capacidade ? [`Capacidade: ${lead.capacidade}`] : []),
+    ...(lead.eventos_mes ? [`Eventos por mês: ${lead.eventos_mes}`] : []),
+    ...(lead.ticketeira_atual ? [`Ticketeira atual: ${lead.ticketeira_atual}${lead.ticketeira_nome ? ` (${lead.ticketeira_nome})` : ''}`] : []),
+    ...(lead.dor_principal ? [`Dor principal: ${lead.dor_principal}`] : []),
+    scored.score == null ? 'Qualificação: pendente de conversa' : `Pontuação: ${scored.score}`,
     'Origem: produtores_form',
     ...['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid']
       .filter((key) => attribution[key])
@@ -172,7 +182,7 @@ export function buildHubSpotSubmission(lead, body = {}, scored = scoreLead(lead)
     phone: lead.whatsapp_e164,
     company: lead.casa_nome,
     city: lead.cidade,
-    state: lead.uf,
+    state: lead.uf || (lead.country && lead.country !== 'BR' ? 'Não informado' : undefined),
     matchie_lead_prioridade: scored.priority,
     matchie_lead_detalhes: detalhes,
   };
