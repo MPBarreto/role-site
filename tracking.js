@@ -21,8 +21,10 @@ const hubspotTrackingHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hs-scripts\.com$/i.test
 // dado de participante ou de compra. Fora de /produtores, o Pixel só carrega
 // com o consentimento completo do banner (Navegação e anúncios).
 const isProducerPage = /^\/produtores(\.html)?\/?$/.test(window.location.pathname);
+const isProducerQuiz = /^\/produtores(?:\/qualificacao|-qualificacao\.html)\/?$/.test(window.location.pathname);
+const isProducerFunnel = isProducerPage || isProducerQuiz;
 const hasTrackingIds = Boolean(
-  analyticsId || tagManagerId || metaPixelId || clarityProjectId || (isProducerPage && hubspotPortalId)
+  analyticsId || tagManagerId || metaPixelId || clarityProjectId || (isProducerFunnel && hubspotPortalId)
 );
 
 const panel = document.querySelector('[data-consent-panel]');
@@ -217,7 +219,7 @@ function loadMicrosoftClarity() {
 }
 
 function loadHubSpotTracking() {
-  if (!isProducerPage || !hubspotPortalId || window.__roleHubSpotLoaded) return;
+  if (!isProducerFunnel || !hubspotPortalId || window.__roleHubSpotLoaded) return;
   window.__roleHubSpotLoaded = true;
   injectScript('https://' + hubspotTrackingHost + '/' + encodeURIComponent(hubspotPortalId) + '.js', 'hubspot');
 }

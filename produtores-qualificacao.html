@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,follow" />
+  <title>Conversa rápida para produtores | Matchie</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .quiz-shell{width:min(100% - 2rem,560px);margin-inline:auto;padding-block:clamp(1.25rem,5vh,3rem) 8rem}
+    .quiz-head,.quiz-links{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
+    .quiz-head{justify-content:space-between;margin-bottom:clamp(1.5rem,5vh,3rem)}
+    .quiz-head img{width:106px;height:auto}
+    .quiz-shell h1{font-size:clamp(1.75rem,5vw,2.6rem);line-height:1.15;margin:0 0 .65rem}
+    .quiz-shell .producer-form-card,.quiz-links{margin-top:1.25rem}
+  </style>
+</head>
+<body>
+  <main class="quiz-shell" aria-labelledby="quiz-title">
+    <header class="quiz-head">
+      <img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="106" />
+      <a class="btn btn-ghost btn-small" href="/produtores">← Voltar para produtores</a>
+    </header>
+    <h1 id="quiz-title">Vamos colocar seu evento no Matchie?</h1>
+    <p>Conte um pouco sobre sua casa. A gente usa suas respostas para entender como ajudar, sem compromisso.</p>
+    <div class="producer-form-card" data-producer-form aria-live="polite"><noscript>Ative o JavaScript para responder.</noscript></div>
+    <div class="quiz-links">
+      <button class="btn btn-ghost btn-small" type="button" data-contact-trigger>Prefiro falar no WhatsApp</button>
+      <button class="consent-settings-trigger" type="button" data-consent-settings hidden>Preferências de cookies</button>
+    </div>
+  </main>
+  <aside class="consent-panel" data-consent-panel hidden role="region" aria-labelledby="consent-title" aria-describedby="consent-details" aria-live="polite">
+    <div class="consent-copy">
+      <p class="eyebrow">Privacidade</p>
+      <h2 id="consent-title">Cookies no Matchie</h2>
+      <p id="consent-details">Usamos cookies para melhorar sua experiência no Matchie. Você pode aceitar tudo ou configurar suas preferências.</p>
+      <div class="consent-links">
+        <a href="/privacy">Política de Privacidade</a>
+      </div>
+    </div>
+    <div class="consent-controls">
+      <div class="consent-actions">
+        <button class="btn btn-ghost btn-small" type="button" data-consent-modal-open>Configurar</button>
+        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar tudo</button>
+      </div>
+    </div>
+  </aside>
+
+  <div class="consent-backdrop" data-consent-backdrop hidden>
+    <section class="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-modal-title" aria-describedby="consent-modal-description" tabindex="-1">
+      <header class="consent-modal-header">
+        <div>
+          <h2 id="consent-modal-title">Preferências de cookies</h2>
+          <p id="consent-modal-description">Escolha o que o Matchie pode usar. Você pode alterar sua escolha em Preferências de cookies. <a href="/privacy#cookies">Política de cookies</a></p>
+        </div>
+        <button class="consent-modal-close" type="button" data-consent-modal-close aria-label="Fechar preferências de cookies">×</button>
+      </header>
+
+      <div class="consent-options">
+        <section class="consent-option" aria-labelledby="consent-necessary-title">
+          <div class="consent-option-copy">
+            <h3 id="consent-necessary-title">Necessários</h3>
+            <p>Essenciais para segurança, funcionamento e melhoria contínua do site.</p>
+            <p class="consent-providers">Fornecedores: Matchie e Microsoft Clarity</p>
+          </div>
+          <div class="consent-option-state">
+            <span>🔒 Sempre ativos</span>
+            <input type="checkbox" checked disabled aria-label="Cookies necessários sempre ativos" />
+          </div>
+        </section>
+
+        <section class="consent-option" aria-labelledby="consent-conversion-title">
+          <div class="consent-option-copy">
+            <h3 id="consent-conversion-title">Medição de conversões</h3>
+            <p>Mede quando você abre o WhatsApp para falar com o time.</p>
+            <p class="consent-providers">Fornecedor: Google Ads. A URL de origem e identificadores de atribuição podem acompanhar esses eventos, sem os dados que você digita no formulário.</p>
+          </div>
+          <div class="consent-option-state">
+            <span data-consent-conversion-status>Desativado</span>
+            <label class="consent-switch">
+              <input type="checkbox" data-consent-conversions aria-label="Permitir medição de conversões" />
+              <span aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+
+        <section class="consent-option" aria-labelledby="consent-full-title">
+          <div class="consent-option-copy">
+            <h3 id="consent-full-title">Navegação e anúncios</h3>
+            <p>Permite medir páginas visitadas e interações para analisar o uso do site e otimizar anúncios. Nesta página, é esta opção que autoriza o Meta Pixel.</p>
+            <p class="consent-providers">Fornecedores: Google, Meta Pixel e HubSpot.</p>
+          </div>
+          <div class="consent-option-state">
+            <span data-consent-full-status>Desativado</span>
+            <label class="consent-switch">
+              <input type="checkbox" data-consent-full aria-label="Permitir medição de navegação e anúncios" />
+              <span aria-hidden="true"></span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <footer class="consent-modal-actions">
+        <button class="btn btn-ghost btn-small" type="button" data-consent-save>Salvar escolhas</button>
+        <button class="btn btn-primary btn-small" type="button" data-consent-accept>Aceitar tudo</button>
+      </footer>
+    </section>
+  </div>
+  <form class="bot-trap" aria-hidden="true" tabindex="-1"><label>Empresa<input type="text" name="company" data-honeypot autocomplete="off" tabindex="-1" /></label></form>
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
+  <script type="module" src="/app.js"></script>
+  <script type="module" src="/produtores-form.js"></script>
+</body>
+</html>

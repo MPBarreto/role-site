@@ -1,14 +1,11 @@
 import config from './config.js';
 
-const root = document.querySelector('[data-producer-form]');
-if (root) initProducerForm(root);
-
 const CONSENT_TEXT = 'Posso usar esses dados para o time do Matchie te chamar no WhatsApp e no e-mail sobre a plataforma?';
 const CONSENT_VERSION = 'produtores-v1';
 
 const STEPS = [
-  { field: 'nome', question: 'Como você se chama?', type: 'text', autocomplete: 'name', placeholder: 'Seu nome' },
   { field: 'casa_nome', question: 'Qual é o nome da sua casa ou produtora?', type: 'text', autocomplete: 'organization', placeholder: 'Nome da casa' },
+  { field: 'nome', question: 'Como você se chama?', type: 'text', autocomplete: 'name', placeholder: 'Seu nome' },
   { field: 'cidade_uf', question: 'Em qual cidade e estado ela fica?', type: 'text', placeholder: 'Ex.: Curitiba/PR', hint: 'Cidade e UF, separados por barra.' },
   { field: 'tipo_casa', question: 'Que tipo de casa é?', type: 'choice', options: [['bar', 'Bar'], ['balada', 'Balada'], ['casa_de_show', 'Casa de show'], ['produtora', 'Produtora de eventos'], ['outro', 'Outro']] },
   { field: 'capacidade', question: 'Qual é a capacidade aproximada?', type: 'choice', options: [['ate_200', 'Até 200'], ['201_500', '201 a 500'], ['501_1000', '501 a 1.000'], ['mais_1000', 'Mais de 1.000']] },
@@ -20,6 +17,12 @@ const STEPS = [
   { field: 'email', question: 'E o seu e-mail de trabalho?', type: 'email', autocomplete: 'email', placeholder: 'voce@suacasa.com.br' },
   { field: 'consentimento', question: CONSENT_TEXT, type: 'choice', options: [['sim', 'Sim, pode'], ['nao', 'Não']] },
 ];
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
 
 function track(event, extra = {}) {
   window.dataLayer = window.dataLayer || [];
@@ -77,13 +80,11 @@ function validate(step, value) {
   }
 }
 
-function initProducerForm(el) {
-  const attribution = captureAttribution();
+function initProducerForm(el, attribution) {
   const answers = {};
   const idempotencyKey = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
-  let index = -1; // -1 intro, >= steps.length done
+  let index = 0;
   let tokenPromise = null;
-  let opened = false;
 
   const visibleSteps = () => STEPS.filter((s) => !s.when || s.when(answers));
 
@@ -107,28 +108,12 @@ function initProducerForm(el) {
         <span>Conversa rápida</span>
         ${progress ? `<span>${progress.current} de ${progress.total}</span>` : ''}
       </div>
-      ${progress ? `<div class="producer-form-progress" role="progressbar" aria-valuemin="1" aria-valuemax="${progress.total}" aria-valuenow="${progress.current}"><span style="width:${(progress.current / progress.total) * 100}%"></span></div>` : ''}
+      ${progress ? `<div class="producer-form-progress" role="progressbar" aria-label="Progresso do formulário" aria-valuemin="1" aria-valuemax="${progress.total}" aria-valuenow="${progress.current}"><span style="width:${(progress.current / progress.total) * 100}%"></span></div>` : ''}
       ${inner}
       <input class="bot-trap" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true" data-producer-honeypot />`;
   }
 
-  function renderIntro() {
-    shell(`
-      <p class="producer-form-question">Oi! Em menos de 1 minuto eu entendo se o Matchie faz sentido para a sua casa. Posso te fazer algumas perguntas rápidas?</p>
-      <div class="producer-form-actions producer-form-intro-actions">
-        <button class="btn btn-primary" type="button" data-form-start>Pode começar</button>
-        <button class="btn btn-ghost" type="button" data-form-whatsapp>Prefiro falar no WhatsApp</button>
-      </div>`);
-    bindWhatsapp();
-    el.querySelector('[data-form-start]').addEventListener('click', () => {
-      track('producer_form_start');
-      fetchToken();
-      index = 0;
-      renderStep();
-    });
-  }
-
-  function renderStep(error = '') {
+  function renderStep(error = '', focus = true) {
     const steps = visibleSteps();
     const step = steps[index];
     if (!step) return renderDone();
@@ -139,7 +124,7 @@ function initProducerForm(el) {
         </div>`
       : `<form data-form-text novalidate>
           <label class="producer-form-label" for="producer-form-input">${step.question}</label>
-          <input id="producer-form-input" class="producer-form-input" type="${step.type}" value="${String(value).replace(/"/g, '&quot;')}"
+          <input id="producer-form-input" class="producer-form-input" type="${step.type}" value="${escapeHtml(value)}"
             ${step.autocomplete ? `autocomplete="${step.autocomplete}"` : ''} placeholder="${step.placeholder || ''}"
             ${step.type === 'tel' ? 'inputmode="tel"' : ''} ${step.type === 'email' ? 'inputmode="email"' : ''} />
           ${step.hint ? `<p class="producer-form-hint">${step.hint}</p>` : ''}
@@ -160,7 +145,7 @@ function initProducerForm(el) {
     const form = el.querySelector('[data-form-text]');
     if (form) {
       const input = form.querySelector('input');
-      input.focus({ preventScroll: true });
+      if (focus) input.focus({ preventScroll: true });
       form.addEventListener('submit', (event) => { event.preventDefault(); advance(step, input.value); });
     }
   }
@@ -214,12 +199,12 @@ function initProducerForm(el) {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || 'Não foi possível enviar agora. Tente novamente em instantes.');
-      track('producer_lead_submit');
+      if (!payload.duplicate) track('producer_lead_submit');
       renderDone();
     } catch (err) {
       shell(`
         <p class="producer-form-question">Não consegui encaminhar agora.</p>
-        <p class="producer-form-error" role="alert">${err.message}</p>
+        <p class="producer-form-error" role="alert">${escapeHtml(err.message)}</p>
         <div class="producer-form-actions">
           <button class="btn btn-primary" type="button" data-form-retry>Tentar de novo</button>
           <button class="btn btn-ghost" type="button" data-form-whatsapp>Falar no WhatsApp</button>
@@ -232,7 +217,7 @@ function initProducerForm(el) {
   function renderDone() {
     const firstName = String(answers.nome || '').split(' ')[0];
     shell(`
-      <p class="producer-form-question">Pronto${firstName ? `, ${firstName}` : ''}. Já encaminhei os dados da sua casa para o time.</p>
+      <p class="producer-form-question">Pronto${firstName ? `, ${escapeHtml(firstName)}` : ''}. Já encaminhei os dados da sua casa para o time.</p>
       <p class="producer-form-hint">A gente te chama no WhatsApp para mostrar como o Matchie funcionaria para vocês, sem compromisso. Se quiser adiantar, é só tocar aqui.</p>
       <div class="producer-form-actions">
         <button class="btn btn-primary" type="button" data-form-whatsapp>Falar agora no WhatsApp</button>
@@ -240,15 +225,12 @@ function initProducerForm(el) {
     bindWhatsapp();
   }
 
-  document.querySelectorAll('[data-producer-form-open]').forEach((link) => {
-    link.addEventListener('click', () => {
-      if (!opened) { opened = true; track('producer_form_open'); }
-      setTimeout(() => el.querySelector('[data-form-start], .producer-form-input, .producer-form-choice')?.focus({ preventScroll: true }), 600);
-    });
-  });
-  new IntersectionObserver((entries) => {
-    if (!opened && entries.some((e) => e.isIntersecting)) { opened = true; track('producer_form_open'); }
-  }, { threshold: 0.35 }).observe(el);
-
-  renderIntro();
+  track('producer_form_open');
+  track('producer_form_start');
+  fetchToken();
+  renderStep('', false);
 }
+
+const attribution = captureAttribution();
+const root = document.querySelector('[data-producer-form]');
+if (root) initProducerForm(root, attribution);
