@@ -3,7 +3,7 @@ const CONSENT_VERSION = 'produtores-v1';
 
 const STEPS = [
   { field: 'casa_nome', question: 'Qual é o nome da sua casa ou produtora?', type: 'text', autocomplete: 'organization', placeholder: 'Nome da casa' },
-  { field: 'nome', question: 'Qual é o seu nome e sobrenome?', type: 'text', autocomplete: 'name', placeholder: 'Seu nome e sobrenome' },
+  { field: 'nome', question: 'Qual é o seu nome completo?', type: 'text', autocomplete: 'off', placeholder: 'Nome e sobrenome' },
   { field: 'cidade_uf', question: 'Em qual cidade e estado ela fica?', type: 'text', placeholder: 'Ex.: Curitiba/PR', hint: 'Cidade e UF, separados por barra.' },
   { field: 'tipo_casa', question: 'Que tipo de casa é?', type: 'choice', options: [['bar', 'Bar'], ['balada', 'Balada'], ['casa_de_show', 'Casa de show'], ['produtora', 'Produtora de eventos'], ['outro', 'Outro']] },
   { field: 'capacidade', question: 'Qual é a capacidade aproximada?', type: 'choice', options: [['ate_200', 'Até 200'], ['201_500', '201 a 500'], ['501_1000', '501 a 1.000'], ['mais_1000', 'Mais de 1.000']] },
@@ -118,13 +118,14 @@ function initProducerForm(el, attribution) {
     const step = steps[index];
     if (!step) return renderDone();
     const value = answers[step.field] ?? '';
+    const inputId = `producer-form-${step.field}`;
     const body = step.type === 'choice'
       ? `<div class="producer-form-choices">${step.options.map(([val, label]) => `
           <button type="button" class="producer-form-choice${value === val ? ' selected' : ''}" data-choice="${val}" aria-pressed="${value === val}">${label}</button>`).join('')}
         </div>`
       : `<form data-form-text novalidate>
-          <label class="producer-form-label" for="producer-form-input">${step.question}</label>
-          <input id="producer-form-input" class="producer-form-input" type="${step.type}" value="${escapeHtml(value)}"
+          <label class="producer-form-label" for="${inputId}">${step.question}</label>
+          <input id="${inputId}" name="${step.field}" class="producer-form-input" type="${step.type}" value="${escapeHtml(value)}"
             ${step.autocomplete ? `autocomplete="${step.autocomplete}"` : ''} placeholder="${step.placeholder || ''}"
             ${step.type === 'tel' ? 'inputmode="tel"' : ''} ${step.type === 'email' ? 'inputmode="email"' : ''} />
           ${step.hint ? `<p class="producer-form-hint">${step.hint}</p>` : ''}
@@ -146,7 +147,11 @@ function initProducerForm(el, attribution) {
     if (form) {
       const input = form.querySelector('input');
       if (focus) input.focus({ preventScroll: true });
-      form.addEventListener('submit', (event) => { event.preventDefault(); advance(step, input.value); });
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        if (el.querySelector('[data-form-text]') !== form) return;
+        advance(step, input.value);
+      });
     }
   }
 
