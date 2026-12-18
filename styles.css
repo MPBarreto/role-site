@@ -67,6 +67,7 @@ body.consent-modal-open{overflow:hidden}
 .hero-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
 .hero-copy{max-width:670px}
 .hero-copy h1{font-size:clamp(3.7rem,5.7vw,6.1rem);line-height:.95;letter-spacing:-.065em}
+.hero-copy h1 .hero-title-prefix{display:inline-block;white-space:nowrap;font-size:clamp(1.75rem,4.8vw,4.2rem);background:none;color:var(--text);-webkit-text-fill-color:currentColor}
 .hero-lead{max-width:560px}
 .hero-product{min-width:0;align-items:center;overflow:visible}
 .hero-devices{position:relative;width:100%;max-width:650px;height:650px}
@@ -153,6 +154,7 @@ body.consent-modal-open{overflow:hidden}
 @media(max-width:1100px){.hero-device-events{width:min(47%,200px);right:-29%}.hero-device-social{width:min(52%,220px);right:-6%}}
 @media(max-width:850px){.hero-devices{height:550px}.hero-device-events{width:200px;right:47%;top:53%}.hero-device-social{width:230px;right:2%;top:49%}}
 @media(max-width:760px){.hero-devices{height:465px;max-width:490px}.hero-device-events{width:min(44%,180px);right:47%;top:54%}.hero-device-social{width:min(48%,195px);right:0;top:49%}}
+@media(max-width:760px){.hero-copy h1 .hero-title-prefix{font-size:clamp(1.75rem,8.3vw,3.1rem);letter-spacing:-.035em}}
 @media(max-width:430px){.hero-devices{height:460px}.hero-device-events{width:min(44%,175px);right:47%;top:54%}.hero-device-social{width:min(48%,192px);right:0;top:49%}}
 
 /* Editorial rhythm: connect the product journey and let the photos run into the page. */
