@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/styles.css" />
   <style>
     .quiz-shell{width:min(100% - 2rem,560px);margin-inline:auto;padding-block:clamp(1.25rem,5vh,3rem) 8rem}
+    .quiz-privacy{margin-top:clamp(2.5rem,9vh,5rem)}
     .quiz-head,.quiz-links{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
     .quiz-head{justify-content:space-between;margin-bottom:clamp(1.5rem,5vh,3rem)}
     .quiz-head img{width:106px;height:auto}
@@ -23,11 +24,16 @@
     </header>
     <h1 id="quiz-title">Vamos colocar seu evento no Matchie?</h1>
     <p>Conte um pouco sobre sua casa. A gente usa suas respostas para entender como ajudar, sem compromisso.</p>
-    <div class="producer-form-card" data-producer-form aria-live="polite"><noscript>Ative o JavaScript no navegador para carregar as perguntas.</noscript></div>
+    <div class="producer-form-card" data-producer-form aria-live="polite">
+      <p role="status">Carregando o formulário… Se ele não aparecer, <a href="/produtores/qualificacao">recarregue esta página</a>.</p>
+      <noscript><p>Ative o JavaScript no navegador para carregar as perguntas.</p></noscript>
+    </div>
     <div class="quiz-links">
       <button class="btn btn-ghost btn-small" type="button" data-contact-trigger>Prefiro falar no WhatsApp</button>
-      <button class="consent-settings-trigger" type="button" data-consent-settings hidden>Preferências de cookies</button>
     </div>
+    <footer class="quiz-links quiz-privacy" aria-label="Privacidade">
+      <button class="consent-settings-trigger" type="button" data-consent-settings hidden>Preferências de cookies</button>
+    </footer>
   </main>
   <aside class="consent-panel" data-consent-panel hidden role="region" aria-labelledby="consent-title" aria-describedby="consent-details" aria-live="polite">
     <div class="consent-copy">

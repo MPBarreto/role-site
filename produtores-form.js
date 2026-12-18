@@ -1,5 +1,3 @@
-import config from './config.js';
-
 const CONSENT_TEXT = 'Posso usar esses dados para o time do Matchie te chamar no WhatsApp e no e-mail sobre a plataforma?';
 const CONSENT_VERSION = 'produtores-v1';
 
@@ -25,17 +23,17 @@ function escapeHtml(value) {
 }
 
 function track(event, extra = {}) {
-  window.dataLayer = window.dataLayer || [];
-  window.dataLayer.push({ event, ...extra });
-
-  // Meta Pixel (só /produtores, carregado por tracking.js): eventos sem
-  // nenhum dado pessoal. Lead é o evento de otimização da campanha e só
-  // dispara depois do sucesso do servidor, junto do producer_lead_submit.
-  if (typeof window.fbq !== 'function') return;
-  if (event === 'producer_form_open') {
-    window.fbq('track', 'ViewContent', { content_name: 'produtores_form' });
-  } else if (event === 'producer_lead_submit') {
-    window.fbq('track', 'Lead', { content_name: 'produtores_form' });
+  try {
+    window.dataLayer = window.dataLayer || [];
+    window.dataLayer.push({ event, ...extra });
+    if (typeof window.fbq !== 'function') return;
+    if (event === 'producer_form_open') {
+      window.fbq('track', 'ViewContent', { content_name: 'produtores_form' });
+    } else if (event === 'producer_lead_submit') {
+      window.fbq('track', 'Lead', { content_name: 'produtores_form' });
+    }
+  } catch {
+    // Measurement failures must not interrupt the form or its submission.
   }
 }
 
@@ -82,7 +80,9 @@ function validate(step, value) {
 
 function initProducerForm(el, attribution) {
   const answers = {};
-  const idempotencyKey = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+  const tokenUrl = el.dataset.tokenUrl || '/api/contact-token';
+  const leadUrl = el.dataset.leadUrl || '/api/producer-lead';
+  const idempotencyKey = (globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
   let index = 0;
   let tokenPromise = null;
 
@@ -90,14 +90,14 @@ function initProducerForm(el, attribution) {
 
   function fetchToken() {
     if (!tokenPromise) {
-      tokenPromise = fetch(config.CONTACT_TOKEN_URL, { headers: { Accept: 'application/json' } })
+      tokenPromise = Promise.resolve().then(() => fetch(tokenUrl, { headers: { Accept: 'application/json' } }))
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error('token'))))
         .then(async (payload) => {
           const wait = Math.max(0, Number(payload.readyInMs) || 0);
           if (wait) await new Promise((res) => setTimeout(res, wait));
           return payload.token;
         })
-        .catch(() => null);
+        .catch(() => { tokenPromise = null; return null; });
     }
     return tokenPromise;
   }
@@ -182,7 +182,8 @@ function initProducerForm(el, attribution) {
     shell('<p class="producer-form-question">Encaminhando seus dados para o time…</p>');
     try {
       const token = await fetchToken();
-      const response = await fetch(config.PRODUCER_LEAD_URL, {
+      if (!token) throw new Error('Não consegui iniciar o envio. Tente novamente em instantes.');
+      const response = await fetch(leadUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -225,10 +226,10 @@ function initProducerForm(el, attribution) {
     bindWhatsapp();
   }
 
+  renderStep('', false);
   track('producer_form_open');
   track('producer_form_start');
   fetchToken();
-  renderStep('', false);
 }
 
 const attribution = captureAttribution();
