@@ -265,7 +265,10 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
   const image = coverUrl(supabaseUrl, event.cover_image_path) || fallbackCover(origin);
   const fullDescription = String(event.description || `Descubra ${title} no Matchie.`).trim();
   const description = truncate(fullDescription, 220);
-  const location = [event.venue_name, event.venue_address, event.city].filter(Boolean).join(' · ');
+  const venueName = String(event.venue_name || '').trim();
+  const venueAddress = String(event.venue_address || '').trim().replace(/[,;]$/, '');
+  const venueCity = String(event.city || '').trim();
+  const location = [venueName, venueAddress, venueCity].filter(Boolean).join(' · ');
   const mapUrl = location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}` : '';
   const startsAt = formatEventDate(event.starts_at, event.event_timezone);
   const endsAt = event.ends_at ? formatEventDate(event.ends_at, event.event_timezone) : '';
@@ -287,11 +290,25 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
       </div>
       <figure class="event-cover"><img class="hero-image" src="${escapeHtml(image)}" alt="Capa de ${escapeHtml(title)}" fetchpriority="high" decoding="async"></figure>
     </section><section class="event-details" aria-label="Ingressos e informações do evento">
-      ${ticketCard(isAvailable ? appUrl : null, ticketRows, event.currency)}
-      <div class="details-copy">
-      <h2>Sobre o evento</h2><p class="event-description">${escapeHtml(fullDescription)}</p><p class="fine-print">As informações e a disponibilidade dos ingressos são confirmadas pela casa de show.</p>
-      ${venueMapUrl ? `<section class="venue-map" aria-labelledby="venue-map-title"><h2 id="venue-map-title">Mapa do local</h2><img src="${escapeHtml(venueMapUrl)}" alt="Mapa do local de ${escapeHtml(title)}" loading="lazy" decoding="async"></section>` : ''}
-      <a class="map-link event-whatsapp" href="https://wa.me/?text=${whatsappText}" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a>
+      ${ticketCard(isAvailable ? appUrl : null, ticketRows, event.currency, event.event_timezone)}
+      <div class="details-copy event-public-info">
+        <section class="event-info-group" aria-labelledby="event-about-title">
+          <h2 id="event-about-title">Sobre o evento</h2>
+          <p class="event-description">${escapeHtml(fullDescription)}</p>
+        </section>
+        ${location || venueMapUrl ? `<section class="event-info-group event-venue" aria-labelledby="event-venue-title">
+          <h2 id="event-venue-title">Local do evento</h2>
+          ${location ? `<div class="event-venue-card">
+            <div class="event-venue-address">
+              ${venueName ? `<strong>${escapeHtml(venueName)}</strong>` : ''}
+              ${venueAddress ? `<p>${escapeHtml(venueAddress)}</p>` : ''}
+              ${venueCity ? `<p>${escapeHtml(venueCity)}</p>` : ''}
+            </div>
+            ${mapUrl ? `<a class="button button-secondary event-map-button" href="${escapeHtml(mapUrl)}" target="_blank" rel="noopener noreferrer">Ver no mapa <span aria-hidden="true">↗</span></a>` : ''}
+          </div>` : ''}
+          ${venueMapUrl ? `<section class="venue-map" aria-labelledby="venue-map-title"><h3 id="venue-map-title">Mapa do local</h3><img src="${escapeHtml(venueMapUrl)}" alt="Mapa do local de ${escapeHtml(title)}" loading="lazy" decoding="async"></section>` : ''}
+        </section>` : ''}
+        <div class="event-info-footer"><a class="map-link event-whatsapp" href="https://wa.me/?text=${whatsappText}" target="_blank" rel="noopener noreferrer">Compartilhar no WhatsApp</a></div>
       </div></section></main>
     ${siteFooter()}`;
   const structuredData = eventStructuredData(event, { title, description: fullDescription, image, canonical, priceMinor });
@@ -306,7 +323,7 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
   });
 }
 
-function ticketCard(appUrl, rows, currency) {
+function ticketCard(appUrl, rows, currency, timezone) {
   const tickets = (Array.isArray(rows) ? rows : []).filter((row) =>
     EVENT_ID_PATTERN.test(row?.id ?? '') && typeof row.name === 'string' &&
     Number.isSafeInteger(row.price_minor) && row.price_minor >= 0);
@@ -315,12 +332,20 @@ function ticketCard(appUrl, rows, currency) {
     const limit = Math.min(100, Number.isSafeInteger(row.max_per_checkout) ? row.max_per_checkout : 100,
       Number.isSafeInteger(row.sellable_quantity) ? row.sellable_quantity : 100);
     const maximum = Math.max(0, Math.floor(limit / multiple) * multiple);
-    const closed = row.sales_end_at && Date.parse(row.sales_end_at) <= Date.now();
-    const canSelect = ['available', 'low'].includes(row.availability) && !closed && maximum >= multiple;
+    const cutoff = Date.parse(row.sales_end_at);
+    const closed = Number.isFinite(cutoff) && cutoff <= Date.now();
+    const reserved = row.ticket_state === 'reserved';
+    const soldOut = row.ticket_state === 'sold_out' || row.availability === 'sold_out';
+    const canSelect = ['available', 'low'].includes(row.availability) && !closed && !reserved && !soldOut && maximum >= multiple;
+    const availability = closed ? 'Vendas encerradas' : reserved ? 'Reservado' : soldOut ? 'Esgotado'
+      : !canSelect ? 'Indisponível' : row.ticket_state === 'low' || row.availability === 'low' ? 'Poucas unidades' : 'Disponível';
+    const salesEnd = canSelect && Number.isFinite(cutoff) ? formatEventDate(row.sales_end_at, timezone) : '';
     const label = escapeHtml(row.name);
     return `<li class="ticket-option">
-      <div class="ticket-meta"><strong>${label}</strong>
+      <div class="ticket-meta">
+        <div class="ticket-option-heading"><h3>${label}</h3><span class="ticket-availability${canSelect ? ' is-available' : ''}">${availability}</span></div>
         ${typeof row.description === 'string' && row.description.trim() ? `<p class="ticket-description">${escapeHtml(row.description.trim())}</p>` : ''}
+        ${salesEnd ? `<small>Vendas até ${escapeHtml(salesEnd)}</small>` : ''}
       </div>
       <div class="ticket-option-actions"><span class="ticket-price">${escapeHtml(formatMoney(row.price_minor, currency))}</span>
       ${canSelect ? `<div class="ticket-stepper" role="group" aria-label="Quantidade: ${label}">
@@ -328,7 +353,7 @@ function ticketCard(appUrl, rows, currency) {
         <output class="ticket-quantity" aria-live="polite" aria-atomic="true" data-ticket-count>0</output>
         <button type="button" data-ticket-step="1" aria-label="Aumentar quantidade: ${label}"><span aria-hidden="true">+</span></button>
         <input type="number" min="0" max="${maximum}" step="${multiple}" value="0" name="${escapeHtml(row.id)}" data-ticket-quantity hidden>
-      </div>` : `<span class="ticket-unavailable">${closed ? 'Vendas encerradas' : row.availability === 'sold_out' ? 'Esgotado' : 'Indisponível'}</span>`}
+      </div>` : ''}
       </div>
     </li>`;
   }).join('');
@@ -342,7 +367,7 @@ function ticketCard(appUrl, rows, currency) {
       <h2 id="tickets-title">Ingressos</h2>
     </div>
     ${options ? `<form data-ticket-form hidden><ul class="ticket-options">${options}</ul>
-      ${hasSelection ? '<button class="button ticket-continue" type="submit" disabled>Continuar para a compra <span aria-hidden="true">→</span></button>' : ''}
+      ${hasSelection ? '<button class="button ticket-continue" type="submit" disabled>Continuar para o checkout seguro <span aria-hidden="true">→</span></button>' : ''}
     </form>` : `<p>${Array.isArray(rows) ? 'Não há ingressos disponíveis aqui no momento.' : 'Não foi possível carregar os ingressos aqui.'}</p>`}
     <a class="button ticket-fallback" data-ticket-fallback href="${escapeHtml(appUrl)}">Ver ingressos no Matchie <span aria-hidden="true">→</span></a>
     <p class="ticket-note">O valor final e a disponibilidade são confirmados no Matchie.</p>
@@ -413,7 +438,7 @@ function siteFooter() {
   return `<footer class="site-footer">
     <div class="container footer-grid">
       <div class="footer-brand"><a href="/" aria-label="Matchie — início"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie"></a><p>Vai pelos eventos.<br><span>Volta pelas conexões.</span></p></div>
-      <div class="footer-column"><h2>Matchie</h2><a href="/events">Eventos</a><a href="/#como-funciona">Como funciona</a><a href="/#seguranca">Segurança</a><a href="/produtores">Para produtores</a></div>
+      <div class="footer-column"><h2>Matchie</h2><a href="/events">Eventos</a><a href="https://app.matchie.events/tickets">Meus ingressos</a><a href="/#como-funciona">Como funciona</a><a href="/#seguranca">Segurança</a><a href="/produtores">Para produtores</a></div>
       <div class="footer-column"${storesVisible ? '' : ' hidden'}><h2>App</h2>${appStoreLink}${googlePlayLink}</div>
       <div class="footer-column"><h2>Legal</h2><a href="/terms">Termos de Uso</a><a href="/privacy">Privacidade</a><a href="/seguranca-infantil">Segurança infantil</a><a href="/reembolsos">Reembolsos</a></div>
       <div class="footer-contact"><h2>Quer colocar seu evento no Matchie?</h2><a class="button" href="/produtores#produtores-contato">Falar com nosso time</a></div>
@@ -644,7 +669,7 @@ const styles = `
   .event-hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center;gap:clamp(22px,5vw,70px);margin:0 20px;padding:clamp(38px,5vw,68px) 28px;border-bottom:1px solid var(--line)}
   .event-intro{min-width:0}
   .event-intro .eyebrow{margin:0 0 12px}
-  .event-intro h1{margin:0;font-size:clamp(34px,4.8vw,62px);line-height:1.06;letter-spacing:-.05em;overflow-wrap:anywhere;text-wrap:balance}
+  .event-intro h1{margin:0;font-size:clamp(32px,4vw,52px);line-height:1.08;letter-spacing:-.05em;overflow-wrap:anywhere;text-wrap:balance}
   .event-hero-meta{display:grid;gap:12px;margin-top:24px}
   .event-hero-meta .detail-line{align-items:flex-start;margin:0;padding:0;border:0;background:transparent}
   .event-hero-meta .detail-icon{width:36px;height:36px;flex-basis:36px;border-radius:11px}
@@ -652,31 +677,48 @@ const styles = `
   .event-hero-meta .map-link{margin-top:5px}
   .event-cover{display:grid;place-items:center;min-width:0;margin:0;justify-self:end;width:100%;max-width:430px}
   .hero-image{display:block;width:auto;height:auto;max-width:100%;max-height:330px;border-radius:20px;box-shadow:0 18px 42px rgba(0,0,0,.28)}
-  @media(max-width:760px){.event-hero{grid-template-columns:minmax(0,1fr);gap:24px;margin:0 14px;padding:30px 18px 28px}.event-intro .eyebrow{font-size:10px}.event-intro h1{font-size:clamp(30px,7vw,45px)}.event-hero-meta{margin-top:19px}.event-cover{justify-self:start;place-items:center start}.hero-image{max-height:260px;border-radius:15px}}
+  @media(max-width:760px){.event-hero{grid-template-columns:minmax(0,1fr);gap:24px;margin:0 14px;padding:30px 18px 28px}.event-intro .eyebrow{font-size:10px}.event-intro h1{font-size:clamp(27px,6.5vw,38px)}.event-hero-meta{margin-top:19px}.event-cover{justify-self:start;place-items:center start}.hero-image{max-height:260px;border-radius:15px}}
   .event-details{position:relative;z-index:2;grid-template-columns:minmax(0,1fr) minmax(360px,430px);margin:0 20px;padding:36px 28px 38px;row-gap:28px}
   .event-details>.details-copy{grid-area:1/1}
   .details-copy>h2:first-child{margin-top:0}
-  .ticket-card{grid-area:1/2;width:100%;justify-self:end;border-color:rgba(255,120,173,.22);background:radial-gradient(ellipse at 100% 0%,rgba(255,43,138,.14),transparent 60%),linear-gradient(150deg,#1a1222,#100c16);box-shadow:0 22px 60px rgba(0,0,0,.3)}
+  .event-public-info{min-width:0;display:grid;align-content:start;gap:32px}
+  .event-info-group{min-width:0}
+  .event-info-group>h2{margin:0 0 12px;font-size:clamp(22px,3vw,27px);line-height:1.15;letter-spacing:-.035em}
+  .event-info-group .event-description{margin:0;color:var(--muted);line-height:1.74}
+  .event-venue{padding-top:25px;border-top:1px solid var(--line)}
+  .event-venue-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 20px;padding:17px 18px;border:1px solid var(--line);border-radius:16px;background:rgba(18,14,21,.7)}
+  .event-venue-address{min-width:0;overflow-wrap:anywhere}
+  .event-venue-address strong{display:block;margin-bottom:3px}
+  .event-venue-address p{margin:0;color:var(--muted);font-size:.9rem}
+  .event-map-button{min-height:44px;padding-inline:14px;border-radius:12px;color:#ff78ad}
+  .event-venue .venue-map{margin-top:18px;padding-top:0;border:0}
+  .event-venue .venue-map h3{margin:0 0 8px;font-size:1rem}
+  .event-info-footer{border-top:1px solid var(--line);padding-top:10px}
+  @media(max-width:440px){.event-public-info{gap:24px}.event-venue-card{padding:14px}}
+  .ticket-card{grid-area:1/2;width:100%;justify-self:end;border-color:rgba(255,255,255,.13);background:linear-gradient(145deg,rgba(24,13,29,.92),rgba(12,8,16,.95));box-shadow:0 24px 60px rgba(0,0,0,.22)}
   .ticket-card .button{width:100%;color:#fff}
   .ticket-card [hidden]{display:none!important}
   .ticket-card-heading{display:flex;align-items:center;gap:12px;margin-bottom:18px}
   .ticket-card-heading h2{margin:0;font-size:27px}
-  .ticket-card-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:12px;border:1px solid rgba(255,120,173,.25);background:rgba(255,43,138,.1);color:#ff91ba}
+  .ticket-card-icon{display:grid;place-items:center;flex:0 0 40px;height:40px;border-radius:12px;border:1px solid rgba(184,255,61,.23);background:rgba(184,255,61,.08);color:#d3ff83}
   .ticket-card-icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
   .ticket-options{display:grid;gap:10px;list-style:none;margin:0 0 18px;padding:0}
-  .ticket-option{min-width:0;display:grid;gap:11px;padding:14px 15px;border:1px solid var(--line);border-radius:15px;background:rgba(255,255,255,.035)}
-  .ticket-option.is-selected{border-color:rgba(255,120,173,.64);background:linear-gradient(125deg,rgba(255,43,138,.14),rgba(138,77,255,.08))}
+  .ticket-option{min-width:0;display:grid;gap:8px;padding:13px 14px;border:1px solid var(--line);border-radius:15px;background:rgba(9,7,13,.54)}
+  .ticket-option.is-selected{border-color:rgba(255,43,138,.70);background:rgba(255,43,138,.08)}
   .ticket-meta{min-width:0;overflow-wrap:anywhere}
-  .ticket-meta strong{display:block;font-size:1rem;line-height:1.3}
+  .ticket-option-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:5px 8px}
+  .ticket-option-heading h3{flex:1 1 100px;min-width:0;margin:0;font-size:1rem;line-height:1.3}
+  .ticket-availability{flex:0 0 auto;max-width:100%;padding:3px 7px;border-radius:999px;background:rgba(173,190,255,.12);color:#d7e0f8;font-size:.68rem;font-weight:800;line-height:1.35}
+  .ticket-availability.is-available{background:rgba(184,255,61,.11);color:#d3ff83}
+  .ticket-meta small{display:block;margin-top:3px;color:#99919c;font-size:.72rem}
   .ticket-meta .ticket-description{font-size:.85rem;line-height:1.5;margin:5px 0 0;white-space:pre-line}
   .ticket-option-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
-  .ticket-price{font-size:1.05rem;font-weight:850;color:#ff9ec3}
-  .ticket-stepper{display:grid;grid-template-columns:44px minmax(25px,auto) 44px;align-items:center;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
-  .ticket-stepper button{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:11px;background:transparent;color:#ff8fba;font:inherit;font-size:1.28rem;font-weight:800;cursor:pointer}
-  .ticket-stepper button:hover:not(:disabled){background:rgba(255,43,138,.12)}
+  .ticket-price{font-size:1.05rem;font-weight:850;color:#fff}
+  .ticket-stepper{display:grid;grid-template-columns:44px minmax(25px,auto) 44px;align-items:center;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.05)}
+  .ticket-stepper button{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:11px;background:transparent;color:#fff;font:inherit;font-size:1.28rem;font-weight:800;cursor:pointer}
+  .ticket-stepper button:hover:not(:disabled){background:rgba(255,255,255,.10)}
   .ticket-stepper button:disabled{color:var(--muted);opacity:.45;cursor:default}
   .ticket-quantity{min-width:25px;text-align:center;font-weight:800;font-variant-numeric:tabular-nums}
-  .ticket-unavailable{font-size:.75rem;color:var(--muted)}
   .ticket-continue:disabled{opacity:.46;cursor:not-allowed;box-shadow:none;transform:none}
   .ticket-card .ticket-note{margin:12px 0 0;font-size:.78rem}
   @media(max-width:760px){.event-details{grid-template-columns:minmax(0,1fr);gap:24px;margin:0 14px;padding:28px 18px 26px}.event-details>.details-copy,.ticket-card{grid-area:auto}.ticket-card{padding:20px}}

@@ -31,14 +31,18 @@ test('renders the event page CTA and venue map after the event description', asy
 
   assert.equal(response.statusCode, 200);
   assert.ok(response.body.includes('href="https://app.matchie.events/events/' + eventId + '?ingressos"'));
-  assert.match(response.body, /Continuar para a compra/);
+  assert.match(response.body, /Continuar para o checkout seguro/);
   assert.match(response.body, /Ingressos[\s\S]*Inteira[\s\S]*R\$\s*100,00/);
   assert.match(response.body, /max="6" step="2"/);
+  assert.match(response.body, /class="ticket-availability is-available">Poucas unidades/);
   assert.match(response.body, /class="ticket-description">Acesso à pista &amp; área externa<\/p>/);
   assert.match(response.body, /data-ticket-step="-1"[\s\S]*?data-ticket-count>0<\/output>[\s\S]*?data-ticket-step="1"/);
   assert.match(response.body, /Exclusivo[\s\S]*Esgotado/);
-  assert.match(response.body, /<h2>Sobre o evento<\/h2>[\s\S]*<section class="venue-map"/);
+  assert.match(response.body, /Sobre o evento<\/h2>[\s\S]*Local do evento<\/h2>[\s\S]*<section class="venue-map"/);
   assert.match(response.body, /Mapa do local/);
+  assert.match(response.body, /<strong>Casa da Praça<\/strong>[\s\S]*<p>Rua Central, 12<\/p>[\s\S]*<p>Curitiba<\/p>/);
+  assert.match(response.body, /event-map-button.*https:\/\/www\.google\.com\/maps/);
+  assert.doesNotMatch(response.body, /Organizado por/);
   assert.match(response.body, /src="https:\/\/database\.example\/storage\/v1\/object\/public\/role-event-covers\/org-1\/venues\/venue-1\/venue-map\/map-1\.jpg"/);
 });
 
@@ -64,6 +68,9 @@ async function renderEventSharePage(venueMapImagePath) {
       ? [{
         event_id: eventId,
         title: 'Noite de teste',
+        venue_name: 'Casa da Praça',
+        venue_address: 'Rua Central, 12,',
+        city: 'Curitiba',
         status: 'published',
         starts_at: '2026-12-01T22:00:00Z',
         event_timezone: 'America/Sao_Paulo',
@@ -74,7 +81,7 @@ async function renderEventSharePage(venueMapImagePath) {
         ? [{ venue_map_image_path: venueMapImagePath }]
         : rpc === 'get_public_event_ticket_catalog'
           ? [
-            { id: '12e7828b-5535-4cc5-8748-253a59392c6b', name: 'Inteira', description: 'Acesso à pista & área externa', price_minor: 10000, availability: 'available', max_per_checkout: 8, purchase_multiple: 2, sellable_quantity: 7 },
+            { id: '12e7828b-5535-4cc5-8748-253a59392c6b', name: 'Inteira', description: 'Acesso à pista & área externa', price_minor: 10000, availability: 'low', max_per_checkout: 8, purchase_multiple: 2, sellable_quantity: 7 },
             { id: 'c2e7828b-5535-4cc5-8748-253a59392c6c', name: 'Exclusivo', price_minor: 12000, availability: 'sold_out' },
           ]
           : [{ id: eventId, lowest_price_minor: 10000 }];
