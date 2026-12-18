@@ -3,7 +3,7 @@ const CONSENT_VERSION = 'produtores-v1';
 
 const STEPS = [
   { field: 'casa_nome', question: 'Qual é o nome da sua casa ou produtora?', type: 'text', autocomplete: 'organization', placeholder: 'Nome da casa' },
-  { field: 'nome', question: 'Como você se chama?', type: 'text', autocomplete: 'name', placeholder: 'Seu nome' },
+  { field: 'nome', question: 'Qual é o seu nome e sobrenome?', type: 'text', autocomplete: 'name', placeholder: 'Seu nome e sobrenome' },
   { field: 'cidade_uf', question: 'Em qual cidade e estado ela fica?', type: 'text', placeholder: 'Ex.: Curitiba/PR', hint: 'Cidade e UF, separados por barra.' },
   { field: 'tipo_casa', question: 'Que tipo de casa é?', type: 'choice', options: [['bar', 'Bar'], ['balada', 'Balada'], ['casa_de_show', 'Casa de show'], ['produtora', 'Produtora de eventos'], ['outro', 'Outro']] },
   { field: 'capacidade', question: 'Qual é a capacidade aproximada?', type: 'choice', options: [['ate_200', 'Até 200'], ['201_500', '201 a 500'], ['501_1000', '501 a 1.000'], ['mais_1000', 'Mais de 1.000']] },
@@ -66,7 +66,7 @@ function validate(step, value) {
   const v = String(value ?? '').trim();
   if (step.optional && !v) return '';
   switch (step.field) {
-    case 'nome': return v.length >= 2 && v.length <= 80 ? '' : 'Conta pra gente o seu nome.';
+    case 'nome': return v.length <= 80 && v.split(/\s+/).filter(Boolean).length >= 2 ? '' : 'Informe nome e sobrenome.';
     case 'casa_nome': return v.length >= 2 && v.length <= 120 ? '' : 'Qual é o nome da casa ou produtora?';
     case 'cidade_uf': return /^.+\s*[/,-]\s*[A-Za-z]{2}$/.test(v) ? '' : 'Use cidade e UF, por exemplo Curitiba/PR.';
     case 'whatsapp': {

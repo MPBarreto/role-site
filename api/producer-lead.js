@@ -53,7 +53,7 @@ export function validateProducerLead(body = {}) {
     consentimento: clean(a.consentimento, 10),
   };
   const errors = {};
-  if (lead.nome.length < 2) errors.nome = 'Nome obrigatório.';
+  if (lead.nome.split(/\s+/).filter(Boolean).length < 2) errors.nome = 'Informe nome e sobrenome.';
   if (lead.casa_nome.length < 2) errors.casa_nome = 'Nome da casa obrigatório.';
   const cityMatch = lead.cidade_uf.match(/^(.+?)\s*[/,-]\s*([A-Za-z]{2})$/);
   if (!cityMatch) errors.cidade_uf = 'Informe cidade e UF, por exemplo Curitiba/PR.';
@@ -255,7 +255,12 @@ export default async function handler(req, res) {
         signal: AbortSignal.timeout(10000),
       },
     );
-    if (!response.ok) throw new Error(`hubspot_forms_${response.status}`);
+    if (!response.ok) {
+      const info = await response.json().catch(() => ({}));
+      const acceptedKinds = new Set(['REQUIRED_FIELD', 'FIELD_NOT_IN_FORM_DEFINITION', 'INVALID_EMAIL', 'INVALID_PHONE_NUMBER', 'INVALID_NUMBER', 'BLOCKED_EMAIL', 'MISSING_REQUIRED_FIELD', 'INVALID_OPTION', 'MISSING_LEGAL_CONSENT', 'FORM_HAS_RECAPTCHA_ENABLED']);
+      const kinds = Array.isArray(info?.errors) ? [...new Set(info.errors.map((item) => item?.errorType).filter((kind) => acceptedKinds.has(kind)))].slice(0, 5) : [];
+      throw new Error(`hubspot_forms_${response.status}${kinds.length ? ':' + kinds.join(',') : ''}`);
+    }
   } catch (error) {
     console.error('[api/producer-lead] HubSpot Forms API failed:', error instanceof Error ? error.message : 'unknown');
     return res.status(502).json({ error: 'Não foi possível encaminhar agora. Tente de novo ou fale no WhatsApp.' });

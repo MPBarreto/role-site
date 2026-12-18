@@ -4,7 +4,7 @@ import { validateProducerLead, scoreLead, hubspotConfig, buildHubSpotSubmission 
 
 const valid = {
   answers: {
-    nome: 'Marina', casa_nome: 'Bar Exemplo', cidade_uf: 'Curitiba/PR',
+    nome: 'Marina Lima', casa_nome: 'Bar Exemplo', cidade_uf: 'Curitiba/PR',
     tipo_casa: 'bar', capacidade: '501_1000', eventos_mes: '9_15',
     ticketeira_atual: 'outra_ticketeira', ticketeira_nome: 'X',
     dor_principal: 'vender_ultima_hora', whatsapp: '(41) 99999-9999',
@@ -77,7 +77,7 @@ test('payload Forms API usa só padrão + 2 personalizadas, contexto e consentim
   const submission = buildHubSpotSubmission(lead, body);
   const fields = Object.fromEntries(submission.fields.map((f) => [f.name, f.value]));
   assert.equal(fields.firstname, 'Marina');
-  assert.equal(fields.lastname, undefined);
+  assert.equal(fields.lastname, 'Lima');
   assert.equal(fields.email, 'marina@casa.com.br');
   assert.equal(fields.phone, '+5541999999999');
   assert.equal(fields.company, 'Bar Exemplo');
@@ -113,4 +113,12 @@ test('hutk só entra com consentimento de tracking e formato válido', () => {
   assert.equal(buildHubSpotSubmission(lead, { hutk }).context.hutk, undefined);
   assert.equal(buildHubSpotSubmission(lead, { hutk, tracking_consent: true }).context.hutk, hutk);
   assert.equal(buildHubSpotSubmission(lead, { hutk: 'x";drop', tracking_consent: true }).context.hutk, undefined);
+});
+
+test('pede sobrenome antes de enviar para o HubSpot', () => {
+  const body = structuredClone(valid);
+  body.answers.nome = 'Marina';
+  const { ok, errors } = validateProducerLead(body);
+  assert.equal(ok, false);
+  assert.equal(errors.nome, 'Informe nome e sobrenome.');
 });
