@@ -228,10 +228,16 @@ export default async function handler(req, res) {
   const { lead, errors, ok } = validateProducerLead(body);
   if (!ok) return res.status(422).json({ error: 'Confira os dados e tente de novo.', fields: errors });
 
-  // Preview-only QA route: never let ordinary leads flow into the live form from this branch.
-  if (process.env.VERCEL_ENV === 'preview' && process.env.PRODUCER_LEAD_PREVIEW_QA_ONLY === '1'
-    && (lead.casa_nome !== 'QA Matchie Voucher 1812' || !/\+qa1812@/i.test(lead.email))) {
-    return res.status(422).json({ error: 'Esta prévia está reservada para o cadastro de teste.' });
+  // Preview-only QA route: ordinary leads cannot use the live form from this preview.
+  if (process.env.VERCEL_ENV === 'preview' && process.env.PRODUCER_LEAD_PREVIEW_QA_ONLY === '1') {
+    const expectedHouse = 'QA Matchie Voucher 1812';
+    const house = lead.casa_nome.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const fields = {};
+    if (house !== 'qamatchievoucher1812') fields.casa_nome = `Para este teste, digite ${expectedHouse} como nome da casa.`;
+    if (!/\+qa1812@/i.test(lead.email)) fields.email = 'Para este teste, confirme que +qa1812 está imediatamente antes do @ no e-mail.';
+    if (Object.keys(fields).length) return res.status(422).json({ error: 'Confira os dados de teste e tente de novo.', fields });
+    lead.casa_nome = expectedHouse;
+    lead.cidade = lead.cidade.trim();
   }
 
   const hubspot = hubspotConfig();

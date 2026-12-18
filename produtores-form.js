@@ -199,7 +199,17 @@ function initProducerForm(el, attribution) {
         }),
       });
       const payload = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(payload.error || 'Não foi possível enviar agora. Tente novamente em instantes.');
+      if (!response.ok) {
+        const steps = visibleSteps();
+        const field = response.status === 422 && payload.fields
+          ? steps.findIndex(({ field }) => typeof payload.fields[field] === 'string')
+          : -1;
+        if (field >= 0) {
+          index = field;
+          return renderStep(payload.fields[steps[field].field]);
+        }
+        throw new Error(payload.error || 'Não foi possível enviar agora. Tente novamente em instantes.');
+      }
       if (!payload.duplicate) track('producer_lead_submit');
       renderDone();
     } catch (err) {
@@ -208,9 +218,14 @@ function initProducerForm(el, attribution) {
         <p class="producer-form-error" role="alert">${escapeHtml(err.message)}</p>
         <div class="producer-form-actions">
           <button class="btn btn-primary" type="button" data-form-retry>Tentar de novo</button>
+          <button class="btn btn-ghost" type="button" data-form-edit>Revisar respostas</button>
           <button class="btn btn-ghost" type="button" data-form-whatsapp>Falar no WhatsApp</button>
         </div>`);
       el.querySelector('[data-form-retry]').addEventListener('click', submit);
+      el.querySelector('[data-form-edit]').addEventListener('click', () => {
+        index = 0;
+        renderStep();
+      });
       bindWhatsapp();
     }
   }
