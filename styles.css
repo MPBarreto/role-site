@@ -815,6 +815,7 @@ body.consent-modal-open{overflow:hidden}
 .producer-page .producer-social-visual{position:absolute;z-index:0;top:-76px;right:max(calc((1180px - 100vw)/2),-40px);width:min(57vw,790px);height:calc(100% + 190px);margin:0;overflow:hidden;clip-path:polygon(20% 0,100% 0,100% 83%,82% 100%,0 92%,0 18%)}
 .producer-page .producer-social-visual::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#09070d 0%,rgba(9,7,13,.85) 9%,rgba(9,7,13,.18) 45%,rgba(9,7,13,.02) 70%),linear-gradient(0deg,#0d0911 0%,transparent 33%,rgba(9,7,13,.12) 100%)}
 .producer-page .producer-social-visual img{width:100%;height:100%;object-fit:cover;object-position:66% center;filter:saturate(.92);opacity:.9}
+@media(min-width:761px){.producer-page-hero+.producer-social .producer-social-visual{top:0}}
 .producer-page .producer-social-cards{position:relative;z-index:2;grid-column:1;grid-row:2;display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:4px}
 .producer-page .producer-social-card{min-width:0;padding:19px 0 8px;border:0;border-top:1px solid rgba(255,255,255,.28);border-radius:0;background:none;box-shadow:none}
 .producer-page .producer-social-card-house{border-color:rgba(255,150,130,.48)}
