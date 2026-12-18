@@ -228,6 +228,12 @@ export default async function handler(req, res) {
   const { lead, errors, ok } = validateProducerLead(body);
   if (!ok) return res.status(422).json({ error: 'Confira os dados e tente de novo.', fields: errors });
 
+  // Preview-only QA route: never let ordinary leads flow into the live form from this branch.
+  if (process.env.VERCEL_ENV === 'preview' && process.env.PRODUCER_LEAD_PREVIEW_QA_ONLY === '1'
+    && (lead.casa_nome !== 'QA Matchie Voucher 1812' || !/\+qa1812@/i.test(lead.email))) {
+    return res.status(422).json({ error: 'Esta prévia está reservada para o cadastro de teste.' });
+  }
+
   const hubspot = hubspotConfig();
   if (!hubspot) {
     return res.status(503).json({ error: 'Canal de cadastro ainda não configurado. Fale com o time no WhatsApp.' });
