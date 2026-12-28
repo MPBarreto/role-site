@@ -1,3 +1,4 @@
+import { isPreview, previewSiteOrigin, publicBackendUrl, STAGING_APP_ORIGIN } from '../deployment-environment.js';
 // Public, read-only event search for AI agents and integrations.
 //
 // Security / cost model:
@@ -25,8 +26,8 @@ const MAX_TEXT_LENGTH = 120;
 const MAX_DATE_RANGE_DAYS = 366;
 const RPC_TIMEOUT_MS = 2500;
 const CACHE_CONTROL = 'public, max-age=0, s-maxage=120, stale-while-revalidate=600, stale-if-error=86400';
-const SITE_ORIGIN = 'https://matchie.events';
-const APP_ORIGIN = 'https://app.matchie.events';
+const SITE_ORIGIN = 'https://matchie.club';
+const APP_ORIGIN = 'https://app.matchie.club';
 const EVENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SHARE_CODE_PATTERN = /^[0-9a-f]{16}$/i;
 
@@ -170,6 +171,8 @@ function truncate(value, max) {
 }
 
 export function normalizeEvent(event, share, baseUrl) {
+  const appOrigin = isPreview() ? STAGING_APP_ORIGIN : APP_ORIGIN;
+  const siteOrigin = isPreview() ? previewSiteOrigin() : SITE_ORIGIN;
   const id = EVENT_ID_PATTERN.test(String(event.id || '')) ? event.id : null;
   if (!id) return null;
   const shareCode = SHARE_CODE_PATTERN.test(String(share?.public_share_code || ''))
@@ -195,9 +198,9 @@ export function normalizeEvent(event, share, baseUrl) {
     lowest_price_minor: Number.isFinite(lowestPriceMinor) && lowestPriceMinor >= 0 ? lowestPriceMinor : null,
     cover_url: publicCoverUrl(baseUrl, share?.cover_image_path),
     event_url: shareCode
-      ? `${SITE_ORIGIN}/events/${shareCode}/${slugify(event.title) || 'evento'}`
-      : `${APP_ORIGIN}/events/${id}`,
-    checkout_url: `${APP_ORIGIN}/events/${id}?ingressos&ref=public_api`,
+      ? `${siteOrigin}/events/${shareCode}/${slugify(event.title) || 'evento'}`
+      : `${appOrigin}/events/${id}`,
+    checkout_url: `${appOrigin}/events/${id}?ingressos&ref=public_api`,
   };
 }
 
@@ -225,7 +228,7 @@ export default async function handler(req, res) {
     return res.status(429).json({ error: 'Muitas consultas. Tente novamente em instantes.' });
   }
 
-  const baseUrl = (process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+  const baseUrl = publicBackendUrl();
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
   if (!baseUrl || !publishableKey) {
     res.setHeader('Cache-Control', 'no-store');

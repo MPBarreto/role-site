@@ -1,7 +1,8 @@
+import { isPreview, previewSiteOrigin, publicBackendUrl, checkoutOrigin } from '../deployment-environment.js';
 const EVENT_COVER_BUCKET = 'role-event-covers';
 const PUBLIC_CODE_PATTERN = /^[0-9a-f]{16}$/;
 const EVENT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const DEFAULT_APP_ORIGIN = 'https://app.matchie.events';
+const DEFAULT_APP_ORIGIN = 'https://app.matchie.club';
 const EVENT_CATEGORIES = [
   ['party', 'Festa'],
   ['concert', 'Show'],
@@ -22,7 +23,7 @@ export default async function eventShareHandler(req, res) {
     return res.status(405).send('Método não permitido.');
   }
 
-  const supabaseUrl = (process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+  const supabaseUrl = publicBackendUrl();
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !publishableKey) {
     return sendPage(res, 503, errorPage('Estamos preparando esta página', 'Tente novamente em instantes.'), 'no-store');
@@ -77,6 +78,7 @@ export default async function eventShareHandler(req, res) {
 };
 
 function getOrigin(req) {
+  if (isPreview()) return previewSiteOrigin();
   const configured = process.env.EVENT_SHARE_ORIGIN;
   if (configured) {
     try {
@@ -88,7 +90,7 @@ function getOrigin(req) {
   const hostHeader = firstHeader(req.headers && (req.headers['x-forwarded-host'] || req.headers.host));
   const host = (hostHeader || '').split(',')[0].trim().toLowerCase();
   const hostname = host.replace(/:\d+$/, '');
-  if (hostname !== 'localhost') return 'https://matchie.events';
+  if (hostname !== 'localhost') return 'https://matchie.club';
   const forwardedProtocol = firstHeader(req.headers && req.headers['x-forwarded-proto']);
   const protocol = forwardedProtocol !== 'https' ? 'http' : 'https';
   return `${protocol}://${host}`;
@@ -104,7 +106,7 @@ function queryValue(req, key) {
   if (Array.isArray(value)) return value[0];
   if (typeof value === 'string') return value;
   try {
-    return new URL(req.url || '/', 'https://matchie.events').searchParams.get(key) || '';
+    return new URL(req.url || '/', 'https://matchie.club').searchParams.get(key) || '';
   } catch {
     return '';
   }
@@ -228,7 +230,7 @@ function directoryPage(rows, { origin, search, city, date, category, offset, sup
     ? `<a class="button button-secondary" href="${escapeHtml(directoryHref({ search, city, date, category, offset: nextOffset }))}">Ver mais eventos</a>`
     : '';
   const content = cards || `<div class="empty"><h2>Nenhum rolê encontrado</h2><p>Tente outra busca ou volte em breve para descobrir novos eventos.</p></div>`;
-  const canonical = `${origin}/events`;
+  const canonical = `${isPreview() ? 'https://matchie.club' : origin}/events`;
   const activeFilterCount = [city, date, category].filter(Boolean).length;
   const filtersOpen = activeFilterCount > 0;
   const filterToggleLabel = activeFilterCount
@@ -261,7 +263,8 @@ function directoryHref({ search, city, date, category, offset }) {
 
 function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMapUrl = '', ticketRows = null }) {
   const title = String(event.title || 'Evento no Matchie');
-  const canonical = shareUrl(origin, shareCode, title);
+  const publicLink = shareUrl(origin, shareCode, title);
+  const canonical = isPreview() ? shareUrl('https://matchie.club', shareCode, title) : publicLink;
   const image = coverUrl(supabaseUrl, event.cover_image_path) || fallbackCover(origin);
   const fullDescription = String(event.description || `Descubra ${title} no Matchie.`).trim();
   const description = truncate(fullDescription, 220);
@@ -272,15 +275,15 @@ function eventPage(event, { origin, supabaseUrl, shareCode, priceMinor, venueMap
   const mapUrl = location ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}` : '';
   const startsAt = formatEventDate(event.starts_at, event.event_timezone);
   const endsAt = event.ends_at ? formatEventDate(event.ends_at, event.event_timezone) : '';
-  const appUrl = buildEventAppUrl(event.event_id, process.env.EVENT_APP_ORIGIN || DEFAULT_APP_ORIGIN);
+  const appUrl = buildEventAppUrl(event.event_id, checkoutOrigin());
   const isAvailable = event.status === 'published' && Boolean(appUrl);
-  const whatsappText = encodeURIComponent(`${title}\n${location}\n${startsAt}\n${canonical}`);
+  const whatsappText = encodeURIComponent(`${title}\n${location}\n${startsAt}\n${publicLink}`);
   const state = event.status === 'cancelled'
     ? '<p class="status status-cancelled">Este evento foi cancelado.</p>'
     : event.status === 'completed'
       ? '<p class="status">Este rolê já aconteceu. Confira outros eventos.</p>'
       : '';
-  const body = `<header class="masthead"><a class="brand" href="/" aria-label="Matchie"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a><div class="masthead-actions">${eventShareButton(canonical, title)}<a class="top-link" href="/events">Todos os eventos <span aria-hidden="true">→</span></a></div></header>
+  const body = `<header class="masthead"><a class="brand" href="/" aria-label="Matchie"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie" width="142" height="71"></a><div class="masthead-actions">${eventShareButton(publicLink, title)}<a class="top-link" href="/events">Todos os eventos <span aria-hidden="true">→</span></a></div></header>
     <main class="event-main"><section class="event-hero" aria-labelledby="event-title">
       <div class="event-intro"><p class="eyebrow">${escapeHtml([EVENT_CATEGORY_NAMES[event.category] || 'Evento', event.city].filter(Boolean).join(' · '))}</p><h1 id="event-title">${escapeHtml(title)}</h1>
         ${state}<div class="event-hero-meta">
@@ -438,7 +441,7 @@ function siteFooter() {
   return `<footer class="site-footer">
     <div class="container footer-grid">
       <div class="footer-brand"><a href="/" aria-label="Matchie — início"><img src="/assets/logo/matchie-branca-chama-gradiente.webp" alt="Matchie"></a><p>Vai pelos eventos.<br><span>Volta pelas conexões.</span></p></div>
-      <div class="footer-column"><h2>Matchie</h2><a href="/events">Eventos</a><a href="https://app.matchie.events/tickets">Meus ingressos</a><a href="/#como-funciona">Como funciona</a><a href="/#seguranca">Segurança</a><a href="/produtores">Para produtores</a></div>
+      <div class="footer-column"><h2>Matchie</h2><a href="/events">Eventos</a><a href="${escapeHtml(isPreview() ? checkoutOrigin() : DEFAULT_APP_ORIGIN)}/tickets">Meus ingressos</a><a href="/#como-funciona">Como funciona</a><a href="/#seguranca">Segurança</a><a href="/produtores">Para produtores</a></div>
       <div class="footer-column"${storesVisible ? '' : ' hidden'}><h2>App</h2>${appStoreLink}${googlePlayLink}</div>
       <div class="footer-column"><h2>Legal</h2><a href="/terms">Termos de Uso</a><a href="/privacy">Privacidade</a><a href="/seguranca-infantil">Segurança infantil</a><a href="/reembolsos">Reembolsos</a></div>
       <div class="footer-contact"><h2>Quer colocar seu evento no Matchie?</h2><a class="button" href="/produtores#produtores-contato">Falar com nosso time</a></div>
@@ -523,7 +526,7 @@ function pageShell({ title, description, image, canonical, body, structuredData 
     ? `<script type="application/ld+json">${JSON.stringify(structuredData).replace(/</g, '\\u003c')}</script>`
     : '';
   return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="robots" content="${escapeHtml(robots)}"><link rel="canonical" href="${escapeHtml(canonical)}">
+    <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><meta name="robots" content="${escapeHtml(isPreview() ? 'noindex,nofollow' : robots)}"><link rel="canonical" href="${escapeHtml(canonical)}">
     <meta property="og:type" content="website"><meta property="og:site_name" content="Matchie"><meta property="og:locale" content="pt_BR"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${escapeHtml(canonical)}"><meta property="og:image" content="${escapeHtml(image)}"><meta property="og:image:alt" content="${escapeHtml(title)}">
     <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(image)}">
     <meta name="theme-color" content="#09070d"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">${jsonLd}<style>${styles}</style></head><body><div class="site">${body}</div><div class="share-toast" data-share-toast role="status" aria-live="polite"></div><script src="/event-sharing.js" defer></script></body></html>`;
@@ -582,11 +585,12 @@ function sendPage(res, statusCode, html, cacheControl) {
   res.setHeader('Cache-Control', cacheControl);
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  if (isPreview()) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   return res.status(statusCode).send(html);
 }
 
 function errorPage(title, description) {
-  const origin = 'https://matchie.events';
+  const origin = 'https://matchie.club';
   return pageShell({
     title: `${title} | Matchie`,
     description,

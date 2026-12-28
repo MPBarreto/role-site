@@ -1,3 +1,4 @@
+import { isPreview, previewSiteOrigin, publicBackendUrl } from '../deployment-environment.js';
 const DIRECTORY_RPC = 'search_public_event_share_directory';
 const PAGE_SIZE = 48;
 const MAX_SITEMAP_FILES = 49999;
@@ -9,11 +10,11 @@ export default async function sitemapHandler(req, res) {
     return res.status(405).send('Method not allowed.');
   }
 
-  const params = new URL(req.url || '/', 'https://matchie.events').searchParams;
+  const params = new URL(req.url || '/', 'https://matchie.club').searchParams;
   const set = params.get('set');
   if (set === 'pages') return sendXml(res, 200, staticPages(), CACHE_CONTROL);
 
-  const supabaseUrl = (process.env.SUPABASE_URL || process.env.EXPO_PUBLIC_SUPABASE_URL || '').replace(/\/$/, '');
+  const supabaseUrl = publicBackendUrl();
   const publishableKey = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !publishableKey) {
     return sendXml(res, 503, '<!-- Sitemap temporarily unavailable -->', 'no-store');
@@ -30,7 +31,7 @@ export default async function sitemapHandler(req, res) {
     const totalCount = Number(rows[0]?.total_count || 0);
     const total = Number.isFinite(totalCount) ? Math.max(0, totalCount) : 0;
     const eventSitemapCount = Math.min(Math.ceil(total / PAGE_SIZE), MAX_SITEMAP_FILES);
-    const origin = siteOrigin();
+    const origin = isPreview() ? previewSiteOrigin() : siteOrigin();
     const sitemaps = [
       `${origin}/sitemap.xml?set=pages`,
       ...Array.from({ length: eventSitemapCount }, (_, page) => `${origin}/sitemap.xml?set=events&amp;page=${page}`),
@@ -69,7 +70,7 @@ function staticPages() {
 }
 
 function eventSitemap(rows) {
-  const origin = siteOrigin();
+  const origin = isPreview() ? previewSiteOrigin() : siteOrigin();
   const urls = rows
     .filter((event) => /^[0-9a-f]{16}$/i.test(String(event.public_share_code || '')))
     .map((event) => {
@@ -90,10 +91,11 @@ function siteOrigin() {
   if (configured) {
     try {
       const url = new URL(configured);
-      if (url.protocol === 'https:' && ['matchie.events', 'www.matchie.events'].includes(url.hostname)) return 'https://matchie.events';
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.port && ['matchie.club', 'www.matchie.club'].includes(url.hostname)) return 'https://matchie.club';
+      if (url.protocol === 'https:' && !url.username && !url.password && !url.port && ['matchie.events', 'www.matchie.events'].includes(url.hostname)) return 'https://matchie.events';
     } catch { /* Use the production canonical origin below. */ }
   }
-  return 'https://matchie.events';
+  return 'https://matchie.club';
 }
 
 function slugify(value) {
@@ -111,5 +113,6 @@ function sendXml(res, statusCode, xml, cacheControl) {
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', cacheControl);
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (isPreview()) res.setHeader('X-Robots-Tag', 'noindex, nofollow');
   return res.status(statusCode).send(xml);
 }

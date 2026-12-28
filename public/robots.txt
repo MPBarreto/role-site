@@ -26,4 +26,4 @@ Allow: /llms.txt
 Allow: /
 Disallow: /api/
 
-Sitemap: https://matchie.events/sitemap.xml
+Sitemap: https://matchie.club/sitemap.xml

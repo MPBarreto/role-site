@@ -191,10 +191,18 @@ export function buildHubSpotSubmission(lead, body = {}, scored = scoreLead(lead)
     .map(([name, value]) => ({ name, value: String(value) }));
 
   const pageUrl = clean(body.page_url, 500);
+  let pageUri = 'https://matchie.club/produtores';
+  try {
+    const parsed = new URL(pageUrl);
+    const validDomain = ['matchie.club', 'www.matchie.club', 'matchie.events', 'www.matchie.events'].includes(parsed.hostname);
+    if (parsed.protocol === 'https:' && validDomain && !parsed.username && !parsed.password && !parsed.port &&
+        /^\/produtores(?:\/qualificacao)?\/?$/.test(parsed.pathname)) {
+      parsed.hash = '';
+      pageUri = parsed.href;
+    }
+  } catch { /* Default to the current canonical producers page. */ }
   const context = {
-    pageUri: /^https:\/\/(www\.)?matchie\.events\/produtores/.test(pageUrl)
-      ? pageUrl.split('#')[0]
-      : 'https://matchie.events/produtores',
+    pageUri,
     pageName: 'Para Produtores — Matchie',
   };
   // hutk só com consentimento de tracking e formato válido do cookie hubspotutk.
@@ -237,6 +245,12 @@ export default async function handler(req, res) {
   }
   const { lead, errors, ok } = validateProducerLead(body);
   if (!ok) return res.status(422).json({ error: 'Confira os dados e tente de novo.', fields: errors });
+
+  // A regular preview is never allowed to submit a real producer lead.
+  // Keep the separate, explicitly configured QA-only branch behavior below.
+  if (process.env.VERCEL_ENV === 'preview' && process.env.PRODUCER_LEAD_PREVIEW_QA_ONLY !== '1') {
+    return res.status(503).json({ error: 'Envio desativado nesta prévia.' });
+  }
 
   // Preview-only QA route: ordinary leads cannot use the live form from this preview.
   if (process.env.VERCEL_ENV === 'preview' && process.env.PRODUCER_LEAD_PREVIEW_QA_ONLY === '1') {

@@ -39,8 +39,8 @@ test('normalizes to an allowlist and builds URLs server-side', () => {
     attendees: [{ name: 'must not leak' }],
   }, { public_share_code: '0123456789ABCDEF', cover_image_path: 'org-1/cover.jpg' }, 'https://db.example');
 
-  assert.equal(event.event_url, 'https://matchie.events/events/0123456789abcdef/back-to-anos-80');
-  assert.equal(event.checkout_url, `https://app.matchie.events/events/${eventId}?ingressos&ref=public_api`);
+  assert.equal(event.event_url, 'https://matchie.club/events/0123456789abcdef/back-to-anos-80');
+  assert.equal(event.checkout_url, `https://app.matchie.club/events/${eventId}?ingressos&ref=public_api`);
   assert.equal(event.description.length, 500);
   assert.ok(!('buyer_email' in event));
   assert.ok(!('attendees' in event));
@@ -84,7 +84,7 @@ test('handler returns cached JSON with at most two RPCs', async () => {
     assert.equal(res.statusCode, 200);
     assert.equal(calls, 2);
     assert.match(res.headers['Cache-Control'], /s-maxage=120/);
-    assert.equal(res.body.events[0].event_url, 'https://matchie.events/events/0123456789abcdef/back-to-anos-80');
+    assert.equal(res.body.events[0].event_url, 'https://matchie.club/events/0123456789abcdef/back-to-anos-80');
     assert.equal(res.body.next_offset, null);
   } finally {
     globalThis.fetch = originalFetch;
@@ -127,3 +127,18 @@ function restoreEnv(name, value) {
   if (value === undefined) delete process.env[name];
   else process.env[name] = value;
 }
+
+test('preview links cannot navigate to live app or public event pages', () => {
+  const old = Object.fromEntries(['VERCEL_ENV', 'VERCEL_URL'].map(k => [k, process.env[k]]));
+  try {
+    process.env.VERCEL_ENV = 'preview';
+    process.env.VERCEL_URL = 'role-site-test-eyby.vercel.app';
+    const e = normalizeEvent({id:eventId, title:'QA'}, {public_share_code:'0123456789abcdef'}, 'https://db.example');
+    assert.equal(e.event_url, 'https://role-site-test-eyby.vercel.app/events/0123456789abcdef/qa');
+    assert.equal(e.checkout_url, `https://staging-app.matchie.events/events/${eventId}?ingressos&ref=public_api`);
+  } finally {
+    for (const [key,value] of Object.entries(old)) {
+      if (value === undefined) delete process.env[key]; else process.env[key] = value;
+    }
+  }
+});

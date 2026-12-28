@@ -1,11 +1,26 @@
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { isPreview, STAGING_APP_ORIGIN } from './deployment-environment.js';
 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  define: {
+    'import.meta.env.VITE_MATCHIE_PREVIEW': JSON.stringify(isPreview()),
+  },
   plugins: [{
+    name: 'vercel-matchie-preview',
+    apply: 'build',
+    transformIndexHtml(html) {
+      if (!isPreview()) return html;
+      return html
+        .replaceAll('https://app.matchie.club', STAGING_APP_ORIGIN)
+        .replaceAll('https://host.matchie.club', STAGING_APP_ORIGIN)
+        .replace(/<meta\s+name=["']robots["'][^>]*>/gi, '')
+        .replace('</head>', '<meta name="robots" content="noindex,nofollow">\n</head>');
+    },
+  }, {
     name: 'local-producer-qualification-route',
     apply: 'serve',
     configureServer(server) {

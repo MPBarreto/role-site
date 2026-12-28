@@ -30,6 +30,10 @@ export default defineConfig(({ command, mode }) => {
     define: { 'import.meta.env.VITE_CLARITY_PROJECT_ID': JSON.stringify('disabled-preview') },
     plugins: [{
       name: 'local-staging-events',
+      transformIndexHtml(html) {
+        return html.replaceAll('https://app.matchie.club', stagingApp)
+          .replaceAll('https://host.matchie.club', stagingApp);
+      },
       configureServer(server) {
         server.middlewares.use(async (req, res, next) => {
           const remote = req.socket.remoteAddress;

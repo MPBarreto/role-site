@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "description": "Busca pública, somente leitura e sem login, de eventos à venda no Matchie. Retorna o link público (event_url) e o link de compra (checkout_url) de cada evento. lowest_price_minor é o menor preço de ingresso listado, em centavos; o total final, com taxas, é confirmado no checkout. Disponibilidade consultada não é reserva."
   },
-  "servers": [{ "url": "https://matchie.events" }],
+  "servers": [{ "url": "https://matchie.club" }],
   "paths": {
     "/api/public-events": {
       "get": {

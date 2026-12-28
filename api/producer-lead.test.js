@@ -198,3 +198,13 @@ test('Brasil continua exigindo cidade e UF', () => {
   body.answers.cidade_uf = 'Curitiba';
   assert.ok(validateProducerLead(body).errors.cidade_uf);
 });
+
+test('new canonical producer URL and existing legacy URL are allowed, malicious lookalikes are rejected', () => {
+  const {lead} = validateProducerLead(valid);
+  const uri = url => buildHubSpotSubmission(lead, {page_url:url}).context.pageUri;
+  assert.equal(uri('https://matchie.club/produtores/qualificacao?utm_source=qa#form'), 'https://matchie.club/produtores/qualificacao?utm_source=qa');
+  assert.equal(uri('https://matchie.events/produtores?utm_source=old#form'), 'https://matchie.events/produtores?utm_source=old');
+  assert.equal(uri('https://matchie.club.evil.test/produtores'), 'https://matchie.club/produtores');
+  assert.equal(uri('https://matchie.club/produtores-mock'), 'https://matchie.club/produtores');
+  assert.equal(uri('https://fake@matchie.club/produtores'), 'https://matchie.club/produtores');
+});
