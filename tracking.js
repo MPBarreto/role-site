@@ -1,8 +1,9 @@
 import config from './config.js';
+import { appOriginForSite, syncMeasurementPreference, restoreMeasurementPreference, campaignLink } from './measurement-preference.js';
 
-const CONSENT_KEY = 'role-site-tracking-consent-v1';
+const BASE_CONSENT_KEY = 'role-site-tracking-consent-v1';
 const CONSENT_MAX_AGE = 60 * 60 * 24 * 45;
-const CONSENT_VERSION = 4;
+const BASE_CONSENT_VERSION = 4;
 const configuredAnalyticsId = config.GA4_MEASUREMENT_ID.trim();
 const configuredTagManagerId = config.GTM_ID.trim();
 const configuredMetaPixelId = config.META_PIXEL_ID.trim();
@@ -23,8 +24,14 @@ const hubspotTrackingHost = /^[a-z0-9-]+(\.[a-z0-9-]+)*\.hs-scripts\.com$/i.test
 const isProducerPage = /^\/produtores(\.html)?\/?$/.test(window.location.pathname);
 const isProducerQuiz = /^\/produtores(?:\/qualificacao|-qualificacao\.html)\/?$/.test(window.location.pathname);
 const isProducerFunnel = isProducerPage || isProducerQuiz;
+// Consumer scope version bump; never reinterpret a previous WhatsApp-only choice.
+const consumerBridge = !isProducerFunnel && !!appOriginForSite(window.location.origin);
+const CONSENT_VERSION = consumerBridge ? 5 : BASE_CONSENT_VERSION;
+const CONSENT_KEY = consumerBridge ? 'matchie-consumer-measurement-v5' : BASE_CONSENT_KEY;
+const CONSENT_CONTEXT = () => ({origin:window.location.origin,search:window.location.search});
+let savingMeasurement=false;
 const hasTrackingIds = Boolean(
-  analyticsId || tagManagerId || metaPixelId || clarityProjectId || (isProducerFunnel && hubspotPortalId)
+  consumerBridge || analyticsId || tagManagerId || metaPixelId || clarityProjectId || (isProducerFunnel && hubspotPortalId)
 );
 
 const panel = document.querySelector('[data-consent-panel]');
@@ -248,10 +255,22 @@ function activateTracking(consent) {
   loadGoogleAnalytics();
 }
 
-function updateConsent(mode) {
-  if (!['necessary', 'basic', 'all'].includes(mode)) return;
+async function updateConsent(mode) {
+  if (!['necessary', 'basic', 'all'].includes(mode) || savingMeasurement) return;
   const previous = readConsent();
   const changed = previous?.mode !== mode;
+  if (consumerBridge) {
+    savingMeasurement=true;
+    if(mode==='necessary'){updateGoogleConsent(mode);window.fbq?.('consent','revoke');}
+    const ok=await syncMeasurementPreference(mode,CONSENT_CONTEXT());
+    savingMeasurement=false;
+    if (!ok) {
+      if (mode==='necessary') { saveConsent(mode); updateGoogleConsent(mode); window.fbq?.('consent','revoke'); }
+      openPreferences();
+      if (conversionStatus) conversionStatus.textContent='Não foi possível salvar. Tente novamente.';
+      return;
+    }
+  }
   saveConsent(mode);
   closePanel();
   closePreferences({ returnFocus: false });
@@ -277,6 +296,11 @@ function selectedPreferenceMode() {
 }
 
 function initializeTracking() {
+  if(consumerBridge) {
+    for(const link of document.querySelectorAll('a[href]')) {
+      try { const next=campaignLink(link.href,window.location.origin,window.location.search); if(next)link.href=next; }catch{}
+    }
+  }
   settingsButtons.forEach((button) => {
     button.hidden = !hasTrackingIds;
     button.addEventListener('click', () => openPreferences(button));
@@ -345,11 +369,14 @@ function initializeTracking() {
 
   const consent = readConsent();
   if (consent) {
-    activateTracking(consent);
     closePanel();
+    if(consumerBridge && consent.mode!=='necessary'){
+      void restoreMeasurementPreference(consent.mode,CONSENT_CONTEXT()).then(ok=>{if(ok)activateTracking(consent);else openPanel();});
+    }else activateTracking(consent);
   } else {
     openPanel();
   }
+  if (consumerBridge && new URLSearchParams(window.location.search).get('preferencias')==='1') openPreferences();
 }
 
 export { initializeTracking };
