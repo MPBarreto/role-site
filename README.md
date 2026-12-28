@@ -112,3 +112,9 @@ Configure `EMAIL_SUPORTE` e `CONTACT_SECRET` como variáveis **server-only** em 
 - Tipografia: Inter/system sans
 
 A logo, o ícone, o manifesto e os arquivos de SEO ficam em `public/`; os arquivos públicos mantêm seus caminhos no site publicado.
+
+### Prévia de migração de domínio (matchie.club)
+
+O build Vercel `preview` mantém as metatags canônicas públicas de `matchie.club`, adiciona `noindex,nofollow` e aponta as jornadas App/Host, ingressos e API de eventos exclusivamente para homologação. O catálogo usa o projeto Role-Staging; não configure chaves de produção no preview. Na branch `codex/matchie-club-domain`, foi utilizado um override de `SUPABASE_PUBLISHABLE_KEY` somente para Preview dessa branch, com a chave publicável existente de Role-Staging. Não inserir valores de chaves neste repositório.
+
+O tracking de produção permanece desativado nesta prévia. O formulário de produtores comum não envia leads a terceiros; a origem e os campos são validados antes do retorno de teste. O envio fica disponível na produção, e as prévias explicitamente configuradas para QA-only preservam seu fluxo restrito já existente.
