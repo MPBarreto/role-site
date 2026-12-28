@@ -1,5 +1,6 @@
 // Consumer website only. The app origin is explicit, the cookie remains
 // HttpOnly on that origin, and CAPI receives no browser data without consent.
+export const initialPreferenceMode = (savedMode,consumerV5) => ['necessary','basic','all'].includes(savedMode)?savedMode:consumerV5?'necessary':'all';
 export const appOriginForSite = origin => origin==='https://matchie.club'?'https://app.matchie.club':origin==='https://staging-site.matchie.club'?'https://staging-app.matchie.club':null;
 const clickFrom = search => {
   const value=new URLSearchParams(search).get('fbclid');

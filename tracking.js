@@ -1,5 +1,5 @@
 import config from './config.js';
-import { appOriginForSite, syncMeasurementPreference, restoreMeasurementPreference, campaignLink } from './measurement-preference.js';
+import { appOriginForSite, syncMeasurementPreference, restoreMeasurementPreference, campaignLink, initialPreferenceMode } from './measurement-preference.js';
 
 const BASE_CONSENT_KEY = 'role-site-tracking-consent-v1';
 const CONSENT_MAX_AGE = 60 * 60 * 24 * 45;
@@ -120,10 +120,9 @@ function updatePreferenceControls(mode) {
 function openPreferences(trigger = document.activeElement) {
   if (!backdrop || !modal) return;
   modalTrigger = trigger instanceof HTMLElement ? trigger : null;
-  // Sem escolha salva, o modal abre com as opções ativadas (decisão de
-  // Marcos, 2026-12-15); nada é gravado até Salvar escolhas/Aceitar tudo.
-  // Com escolha salva, o modal reflete exatamente o que foi escolhido.
-  updatePreferenceControls(readConsent()?.mode || 'all');
+  // Consumer v5 requires an explicit optional choice; keep the existing B2B
+  // v4 behavior untouched, and always reflect a previously saved choice.
+  updatePreferenceControls(initialPreferenceMode(readConsent()?.mode,consumerBridge));
   backdrop.hidden = false;
   document.body.classList.add('consent-modal-open');
   modal.focus();

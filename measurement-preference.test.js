@@ -29,3 +29,10 @@ test('general CTA receives numeric campaign only, never click or sensitive deep-
  assert.equal(campaignLink('https://app.matchie.club/events/private',origin,'?utm_source=meta&utm_medium=paid_social'),null);
  assert.equal(campaignLink('https://app.matchie.club/?token=secret',origin,'?utm_source=meta&utm_medium=paid_social'),null);
 });
+
+import { initialPreferenceMode } from './measurement-preference.js';
+test('fresh consumer v5 starts necessary; saved modes and producer v4 remain unchanged',()=>{
+  assert.equal(initialPreferenceMode(undefined,true),'necessary');
+  assert.equal(initialPreferenceMode(undefined,false),'all');
+  for(const mode of ['necessary','basic','all'])for(const isV5 of [true,false])assert.equal(initialPreferenceMode(mode,isV5),mode);
+});
