@@ -1012,3 +1012,6 @@ body.consent-modal-open{overflow:hidden}
 .download-layout .download-availability{margin:12px 0 0;color:#d1cbd5;font-size:.86rem;line-height:1.45}
 .home-page main :is(#hero-title,#events-title,#experience-title,#safety-title,#download-title,#producer-title,#faq-title){line-height:1.1;letter-spacing:-.04em}
 .home-page main :is(#hero-title,#events-title,#experience-title,#safety-title,#download-title,#producer-title,#faq-title) span{padding:.1em .09em;margin-inline:-.04em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* Consumer journey: disclose illustrative demo data without changing the screenshot. */
+.experience-demo-caption{margin-top:8px;text-align:center;font-size:.75rem;line-height:1.3;color:#d6cdd9;font-weight:500}
