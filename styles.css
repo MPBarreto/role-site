@@ -1013,8 +1013,6 @@ body.consent-modal-open{overflow:hidden}
 .home-page main :is(#hero-title,#events-title,#experience-title,#safety-title,#download-title,#producer-title,#faq-title){line-height:1.1;letter-spacing:-.04em}
 .home-page main :is(#hero-title,#events-title,#experience-title,#safety-title,#download-title,#producer-title,#faq-title) span{padding:.1em .09em;margin-inline:-.04em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
-/* Consumer journey: disclose illustrative demo data without changing the screenshot. */
-.experience-demo-caption{margin-top:8px;text-align:center;font-size:.75rem;line-height:1.3;color:#d6cdd9;font-weight:500}
 
 /* Consumer Club journey: three genuine demonstration screens with check-in in focus. */
 .club-section .safety-grid{grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr);gap:clamp(32px,4vw,64px)}
@@ -1023,5 +1021,4 @@ body.consent-modal-open{overflow:hidden}
 .club-fan-left{position:relative;z-index:1;transform:translate(7%,13px) rotate(-7deg)}
 .club-fan-center{position:relative;z-index:3;transform:translateY(-18px)}
 .club-fan-right{position:relative;z-index:1;transform:translate(-7%,13px) rotate(7deg)}
-.club-fan figcaption{grid-column:1/-1;margin:24px 0 0;text-align:center;color:#d6cdd9;font-size:.75rem;line-height:1.3;font-weight:500}
-@media(max-width:760px){.club-section .safety-grid{grid-template-columns:1fr;gap:20px}.club-fan{max-width:520px;padding:26px 9px 16px}.club-fan-left{transform:translate(5%,8px) rotate(-6deg)}.club-fan-center{transform:translateY(-10px)}.club-fan-right{transform:translate(-5%,8px) rotate(6deg)}.club-fan figcaption{margin-top:20px}}
+@media(max-width:760px){.club-section .safety-grid{grid-template-columns:1fr;gap:20px}.club-fan{max-width:520px;padding:26px 9px 16px}.club-fan-left{transform:translate(5%,8px) rotate(-6deg)}.club-fan-center{transform:translateY(-10px)}.club-fan-right{transform:translate(-5%,8px) rotate(6deg)}}
